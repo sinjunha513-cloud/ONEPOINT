@@ -4,6 +4,12 @@
   "commercePolicySource": "config/commerce-policy.json",
   "policyStatus": "draft-awaiting-owner-decision",
   "applicationId": "com.seoandjunny.onepoint",
+  "localAndroidBuildEnvironment": {
+    "jdk": "%LOCALAPPDATA%/ONEPOINT/jdk-17.0.21.1+2",
+    "androidSdk": "%LOCALAPPDATA%/Android/sdk",
+    "flutterJdkConfigured": true,
+    "note": "JDK와 Android SDK는 flutter clean으로 지워지는 빌드 캐시 밖에 설치했습니다. 새 PC에서는 해당 도구를 설치하고 Flutter의 JDK 경로를 설정해야 합니다."
+  },
   "androidFirebaseAppId": "1:690579090089:android:ff8674948e48faa2ad97b8",
   "iosFirebaseAppId": "1:690579090089:ios:45df2a043c5997bead97b8",
   "privateAndroidSigningFiles": ["android/key.properties", "android/keystores/onepoint-upload.p12"],

@@ -8,9 +8,16 @@ if ((Test-Path -LiteralPath $signingProperties) -or (Test-Path -LiteralPath $sig
   throw 'Only part of the signing setup exists. Restore its matching backup; do not replace the upload key.'
 }
 if (-not $JavaHome) { $JavaHome = $env:JAVA_HOME }
+if (-not $JavaHome) {
+  try {
+    $flutterJavaConfig = & flutter config --machine
+    if ($LASTEXITCODE -eq 0) { $JavaHome = ($flutterJavaConfig | ConvertFrom-Json).'jdk-dir' }
+  } catch { }
+}
 $signingKeytool = if ($JavaHome) { Join-Path $JavaHome 'bin/keytool.exe' } else { (Get-Command keytool -ErrorAction Stop).Source }
 if (-not (Test-Path -LiteralPath $signingKeytool)) { throw 'A JDK with keytool is required.' }
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $signingKeystore) | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $signingWorkspace '.dart_tool') | Out-Null
 $signingRandom = New-Object byte[] 32
 $signingGenerator = [Security.Cryptography.RandomNumberGenerator]::Create()
 try { $signingGenerator.GetBytes($signingRandom) } finally { $signingGenerator.Dispose() }

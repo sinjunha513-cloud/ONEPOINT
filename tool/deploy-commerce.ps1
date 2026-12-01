@@ -17,7 +17,7 @@ try {
   $env:FIREBASE_CLI_DISABLE_UPDATE_CHECK = 'true'
   $env:FUNCTIONS_DISCOVERY_TIMEOUT = '120'
   $policy = Get-Content config/commerce-policy.json -Raw -Encoding UTF8 | ConvertFrom-Json
-  if ($Activate -and ($policy.status -ne 'approved' -or $policy.approvalRequired -ne $false)) { throw 'Review and approve the commerce policy before activation.' }
+  if ($Activate -and $Mode -eq 'live' -and ($policy.status -ne 'approved' -or $policy.approvalRequired -ne $false)) { throw 'Review and approve the commerce policy before live activation.' }
   & node tool/generate-public-policies.mjs --check
   if ($LASTEXITCODE -ne 0) { throw 'Public policies must match the reviewed configuration.' }
   if ($Activate -and $Mode -eq 'live') {

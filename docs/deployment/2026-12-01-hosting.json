@@ -1,0 +1,171 @@
+{
+  "project": "onlyonepoint-lesson",
+  "verifiedAt": "2026-12-01T03:33:00.688Z",
+  "primaryUrl": "https://onlyonepoint-lesson.web.app",
+  "sites": [
+    {
+      "site": "onlyonepoint-lesson",
+      "url": "https://onlyonepoint-lesson.web.app",
+      "release": "projects/onlyonepoint-lesson/sites/onlyonepoint-lesson/channels/live/releases/1796095956472000",
+      "version": "projects/onlyonepoint-lesson/sites/onlyonepoint-lesson/versions/17aec3b92c913d9c",
+      "releaseTime": "2026-12-01T03:32:36.472Z",
+      "checks": [
+        {
+          "file": "index.html",
+          "status": 200,
+          "sha256": "0148b9f51cf525363dfa4604fa24a6ad20ea59ecc4241d7cd380a33181f9764e",
+          "cacheControl": "no-cache, max-age=0, must-revalidate"
+        },
+        {
+          "file": "main.dart.js",
+          "status": 200,
+          "sha256": "d3e73eb28fb774f203306efdd8fa4d7d506299197d1a88988ec3186cb9358115",
+          "cacheControl": "no-cache, max-age=0, must-revalidate"
+        },
+        {
+          "file": "flutter_bootstrap.js",
+          "status": 200,
+          "sha256": "340a5c7b90a823d860811fe93732fd893ef7bffd58df6d710f5e906f22b82c4e",
+          "cacheControl": "no-cache, max-age=0, must-revalidate"
+        },
+        {
+          "file": "onepoint-push-sw.js",
+          "status": 200,
+          "sha256": "e6ee8a86ea1b1218a1507ab4f33d97b03a722eda86a4a27f510410ec67bc7cf8",
+          "cacheControl": "no-cache, max-age=0, must-revalidate"
+        }
+      ],
+      "publicPageChecks": [
+        {
+          "file": "support.html",
+          "status": 200,
+          "sha256": "ff97c8217a7a529e919ac289eaab253156868bb745ed7ca08577e44f1a58c09d"
+        },
+        {
+          "file": "terms.html",
+          "status": 200,
+          "sha256": "a87bf1de57531960695ee5e645a22afa90dde2eacd3ed504cfe72cb0b94b8551"
+        },
+        {
+          "file": "privacy.html",
+          "status": 200,
+          "sha256": "a8108906280422e54415e5c0725a14febc65f322ba00ac3b1bf1cba28850a33d"
+        },
+        {
+          "file": "refund.html",
+          "status": 200,
+          "sha256": "f56465da1a4aa9689f8ed67d19c7567cf129a5de6ec7a1f6135c36745d6668bc"
+        },
+        {
+          "file": "account-deletion.html",
+          "status": 200,
+          "sha256": "408650a7f21600ef77c22c5d2293db87095fef8ded54f00dffe9ad13bc822aeb"
+        },
+        {
+          "file": "payment-checkout.html",
+          "status": 200,
+          "sha256": "561ae4ad200dd8a9de0f361f5e84f8a16f8ccb0a51c65327740ca481ac28eec2"
+        }
+      ]
+    },
+    {
+      "site": "onlyonepoint-lesson-v2",
+      "url": "https://onlyonepoint-lesson-v2.web.app",
+      "release": "projects/onlyonepoint-lesson/sites/onlyonepoint-lesson-v2/channels/live/releases/1796095956307000",
+      "version": "projects/onlyonepoint-lesson/sites/onlyonepoint-lesson-v2/versions/0dba6842bf2ef1ef",
+      "releaseTime": "2026-12-01T03:32:36.307Z",
+      "checks": [
+        {
+          "file": "index.html",
+          "status": 200,
+          "sha256": "0148b9f51cf525363dfa4604fa24a6ad20ea59ecc4241d7cd380a33181f9764e",
+          "cacheControl": "no-cache, max-age=0, must-revalidate"
+        },
+        {
+          "file": "main.dart.js",
+          "status": 200,
+          "sha256": "d3e73eb28fb774f203306efdd8fa4d7d506299197d1a88988ec3186cb9358115",
+          "cacheControl": "no-cache, max-age=0, must-revalidate"
+        },
+        {
+          "file": "flutter_bootstrap.js",
+          "status": 200,
+          "sha256": "340a5c7b90a823d860811fe93732fd893ef7bffd58df6d710f5e906f22b82c4e",
+          "cacheControl": "no-cache, max-age=0, must-revalidate"
+        },
+        {
+          "file": "onepoint-push-sw.js",
+          "status": 200,
+          "sha256": "e6ee8a86ea1b1218a1507ab4f33d97b03a722eda86a4a27f510410ec67bc7cf8",
+          "cacheControl": "no-cache, max-age=0, must-revalidate"
+        }
+      ],
+      "publicPageChecks": [
+        {
+          "file": "support.html",
+          "status": 200,
+          "sha256": "ff97c8217a7a529e919ac289eaab253156868bb745ed7ca08577e44f1a58c09d"
+        },
+        {
+          "file": "terms.html",
+          "status": 200,
+          "sha256": "a87bf1de57531960695ee5e645a22afa90dde2eacd3ed504cfe72cb0b94b8551"
+        },
+        {
+          "file": "privacy.html",
+          "status": 200,
+          "sha256": "a8108906280422e54415e5c0725a14febc65f322ba00ac3b1bf1cba28850a33d"
+        },
+        {
+          "file": "refund.html",
+          "status": 200,
+          "sha256": "f56465da1a4aa9689f8ed67d19c7567cf129a5de6ec7a1f6135c36745d6668bc"
+        },
+        {
+          "file": "account-deletion.html",
+          "status": 200,
+          "sha256": "408650a7f21600ef77c22c5d2293db87095fef8ded54f00dffe9ad13bc822aeb"
+        },
+        {
+          "file": "payment-checkout.html",
+          "status": 200,
+          "sha256": "561ae4ad200dd8a9de0f361f5e84f8a16f8ccb0a51c65327740ca481ac28eec2"
+        }
+      ]
+    }
+  ],
+  "authorizedDomains": [
+    "localhost",
+    "onlyonepoint-lesson.firebaseapp.com",
+    "onlyonepoint-lesson.web.app",
+    "onlyonepoint-lesson-v2.web.app"
+  ],
+  "verification": "Published index, bootstrap, application bundle and push worker hashes match the local release build on both existing sites.",
+  "browserChecks": [
+    {
+      "device": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "title": "ONEPOINT",
+      "url": "https://onlyonepoint-lesson.web.app/",
+      "appRendered": true,
+      "enterValidation": true,
+      "pageErrors": []
+    },
+    {
+      "device": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "title": "ONEPOINT",
+      "url": "https://onlyonepoint-lesson.web.app/",
+      "appRendered": true,
+      "enterValidation": true,
+      "pageErrors": []
+    }
+  ],
+  "supportPageMobileVerified": true
+}

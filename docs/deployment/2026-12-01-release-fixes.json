@@ -1,0 +1,602 @@
+{
+  "dateKorea": "2026-12-01",
+  "verifiedAt": "2026-12-01T03:57:35.766Z",
+  "version": "1.3.0+6",
+  "deployedApplicationSourceRevision": "437c6fdf17ad7efa366bb20a22403535f2765d32",
+  "repositoryRevision": "ea9cdb8f1a4286c57263d8171aa1ddd9edb40ab6",
+  "baselineAudit": "2026-11-27-prepayment-audit.json",
+  "validation": {
+    "flutterAnalyze": "passed (lib and test; full-project analysis also passed before the final copy changes)",
+    "flutterTests": 201,
+    "functionsUnitTests": 38,
+    "securityWorkflowEmulatorTests": 84,
+    "webStartupPushWorkerPolicyTests": 12,
+    "totalTests": 335,
+    "finalCheckoutFocusedRecheck": 4,
+    "webBuild": "passed",
+    "androidSignedAab": "passed",
+    "androidSignedApk": "passed"
+  },
+  "resolutions": [
+    {
+      "id": "AUDIT-01",
+      "status": "fixed-and-emulator-verified",
+      "result": "Paid and unpaid completion share the ended schedule, coach request, student confirmation and exactly-once award/resource release workflow. The old paid adapter delegates to it."
+    },
+    {
+      "id": "AUDIT-02",
+      "status": "fixed-and-emulator-verified",
+      "result": "Paid date changes preserve verified payment records and require counterparty approval; refund holds and ambiguous PG operations block conflicting changes."
+    },
+    {
+      "id": "AUDIT-03",
+      "status": "fixed-and-widget-verified",
+      "result": "The feed skips multiple pages containing only blocked authors, reaches the next visible clip, and provides a bounded failure retry."
+    },
+    {
+      "id": "AUDIT-04",
+      "status": "fixed-and-emulator-verified",
+      "result": "Account deletion does not decrement author totals again when video deletion has already reset likes."
+    },
+    {
+      "id": "AUDIT-05",
+      "status": "native-build-fixed",
+      "result": "JDK/SDK/AGP/desugaring and output directories corrected; release AAB/APK use the registered upload certificate. Play enrollment and physical-device verification remain pending."
+    },
+    {
+      "id": "AUDIT-06",
+      "status": "configuration-fixed-compilation-check-in-progress",
+      "result": "Registered matching production-intent Firebase mobile apps and aligned IDs, OAuth schemes, resources and push entitlements. First macOS build identified an upstream BoringSSL Clang flag; Podfile fixes it and the next CI build is running."
+    },
+    {
+      "id": "AUDIT-07",
+      "status": "implementation-prepared-merchant-verification-pending",
+      "result": "Matching test/live charge adapters, versioned server-side consent and guarded encrypted payout/seller/reconciliation adapters are implemented and emulator-tested. Real keys/contracts and merchant verification are unavailable; no charge/transfer endpoints were deployed or activated."
+    },
+    {
+      "id": "AUDIT-08",
+      "status": "contact-published-policy-draft-prepared",
+      "result": "The supplied business/support details and five public policy/support pages are published. Refund/payout cadence remain a reviewable draft; no unapproved financial policy was activated."
+    }
+  ],
+  "production": {
+    "project": "onlyonepoint-lesson",
+    "verifiedAt": "2026-12-01T03:34:41.359Z",
+    "platformFunctions": {
+      "expected": 55,
+      "found": 55,
+      "allActive": true,
+      "functions": [
+        {
+          "name": "syncPaymentCoupon",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:21.174427437Z"
+        },
+        {
+          "name": "releaseCancelledSlot",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:14.033492492Z"
+        },
+        {
+          "name": "sendNotificationPush",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:30.604203674Z"
+        },
+        {
+          "name": "beginAccountCleanup",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:03.836010668Z"
+        },
+        {
+          "name": "registerLessonFeedback",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-27T00:33:54.048131526Z"
+        },
+        {
+          "name": "syncMyActivity",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:11.657242547Z"
+        },
+        {
+          "name": "notifyChatMessage",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:14.856557608Z"
+        },
+        {
+          "name": "completeLesson",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:03.970630871Z"
+        },
+        {
+          "name": "getMediaPlayback",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-27T00:33:53.896255581Z"
+        },
+        {
+          "name": "removeFeedbackFeed",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-27T00:34:10.077764725Z"
+        },
+        {
+          "name": "validateCareerPdf",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:13.765374737Z"
+        },
+        {
+          "name": "requestLessonWithSlot",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:05.375498088Z"
+        },
+        {
+          "name": "setFeedLiked",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-27T00:33:55.465253025Z"
+        },
+        {
+          "name": "submitReport",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:11.901253907Z"
+        },
+        {
+          "name": "resolveLessonDispute",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:04.004986055Z"
+        },
+        {
+          "name": "claimMonthlyCoupon",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:12.871405313Z"
+        },
+        {
+          "name": "notifyCoachReview",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:13.924272810Z"
+        },
+        {
+          "name": "notifyFeedReaction",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:14.140558178Z"
+        },
+        {
+          "name": "removeLessonCoupon",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:20.864784800Z"
+        },
+        {
+          "name": "projectInstructorPublicProfile",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:12.512830390Z"
+        },
+        {
+          "name": "respondScheduleChange",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:03.499629421Z"
+        },
+        {
+          "name": "projectPublicFeed",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-27T00:33:54.294614726Z"
+        },
+        {
+          "name": "adminManageAccount",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:12.189295559Z"
+        },
+        {
+          "name": "cancelLesson",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:03.828711079Z"
+        },
+        {
+          "name": "unregisterPushDevice",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:11.966073691Z"
+        },
+        {
+          "name": "syncMyNotifications",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:13.003842207Z"
+        },
+        {
+          "name": "projectPublicAvailability",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:12.110436093Z"
+        },
+        {
+          "name": "notifyLessonFeedback",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:13.838160809Z"
+        },
+        {
+          "name": "registerPushDevice",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:12.481769288Z"
+        },
+        {
+          "name": "saveAvailabilitySlots",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:13.014972547Z"
+        },
+        {
+          "name": "applyLessonCoupon",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:12.786940154Z"
+        },
+        {
+          "name": "projectUserPublicProfile",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:14.138586865Z"
+        },
+        {
+          "name": "deleteAvailabilitySlot",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:13.324150510Z"
+        },
+        {
+          "name": "resolveReport",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-27T00:33:54.167200244Z"
+        },
+        {
+          "name": "setUserBlocked",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:06.281644861Z"
+        },
+        {
+          "name": "respondLessonCompletion",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:04.489377064Z"
+        },
+        {
+          "name": "notifyReportActivity",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:32.177318242Z"
+        },
+        {
+          "name": "requestAccountDeletion",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:12.560372527Z"
+        },
+        {
+          "name": "rescheduleLesson",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:03.722992697Z"
+        },
+        {
+          "name": "setFeedbackVisibility",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-27T00:33:53.088128707Z"
+        },
+        {
+          "name": "expireLessonRequests",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:03.082109324Z"
+        },
+        {
+          "name": "refreshAuthorFeed",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-27T00:33:54.560971132Z"
+        },
+        {
+          "name": "acceptLesson",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:04.992850084Z"
+        },
+        {
+          "name": "syncLessonActivity",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:31.217045143Z"
+        },
+        {
+          "name": "getPushConfiguration",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:14.424553042Z"
+        },
+        {
+          "name": "setPushPreference",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:13.503719506Z"
+        },
+        {
+          "name": "requestLesson",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:04.349092735Z"
+        },
+        {
+          "name": "saveAvailabilitySlot",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:13.092139971Z"
+        },
+        {
+          "name": "getPayoutReadiness",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:33:57.597605695Z"
+        },
+        {
+          "name": "syncLessonCoupon",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:21.422574213Z"
+        },
+        {
+          "name": "rejectLesson",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:04.252558393Z"
+        },
+        {
+          "name": "deleteVideo",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-27T00:33:53.851917666Z"
+        },
+        {
+          "name": "notifyLessonActivity",
+          "state": "ACTIVE",
+          "updateTime": "2026-11-24T08:45:13.496800918Z"
+        },
+        {
+          "name": "retryAccountCleanup",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:04.224341617Z"
+        },
+        {
+          "name": "getPayoutSeller",
+          "state": "ACTIVE",
+          "updateTime": "2026-12-01T03:34:03.396469043Z"
+        }
+      ]
+    },
+    "paymentEndpointsPresent": [],
+    "rules": [
+      {
+        "file": "firestore.rules",
+        "matchesLocal": true,
+        "sha256": "6b3927066f8b18957a9bf5d28390808616e9f43dcdbac9258c9216ddd4125843"
+      },
+      {
+        "file": "storage.rules",
+        "matchesLocal": true,
+        "sha256": "6ffbb449a275945b7e1268e5a2a1b789c60cb9388bf2990b91b2fd1d65140ba0"
+      }
+    ],
+    "flags": {
+      "videoUploadsEnabled": null,
+      "lessonTestModeEnabled": true,
+      "paymentTestEnabled": null,
+      "paymentLiveEnabled": null
+    },
+    "effectiveFlags": {
+      "videoUploadsEnabled": true,
+      "lessonTestModeEnabled": true,
+      "paymentTestEnabled": false
+    },
+    "queryChecks": [
+      {
+        "group": "likes",
+        "field": "userId",
+        "indexReady": true,
+        "queryAccepted": true
+      },
+      {
+        "group": "messages",
+        "field": "senderId",
+        "indexReady": true,
+        "queryAccepted": true
+      },
+      {
+        "group": "feedback_videos",
+        "field": "uploaderUid",
+        "indexReady": true,
+        "queryAccepted": true
+      },
+      {
+        "group": "members",
+        "field": "targetUid",
+        "indexReady": true,
+        "queryAccepted": true
+      }
+    ],
+    "schedulers": [
+      {
+        "function": "expireLessonRequests",
+        "state": "ENABLED",
+        "schedule": "every 5 minutes",
+        "timeZone": "Asia/Seoul",
+        "lastAttemptTime": "2026-12-01T03:31:03.031189Z",
+        "lastStatusCode": 0
+      },
+      {
+        "function": "retryAccountCleanup",
+        "state": "ENABLED",
+        "schedule": "every 5 minutes",
+        "timeZone": "Asia/Seoul",
+        "lastAttemptTime": "2026-12-01T03:30:01.700121Z",
+        "lastStatusCode": 0
+      }
+    ],
+    "authenticationProbes": [
+      {
+        "name": "requestLesson",
+        "httpStatus": 401,
+        "error": "UNAUTHENTICATED"
+      },
+      {
+        "name": "completeLesson",
+        "httpStatus": 401,
+        "error": "UNAUTHENTICATED"
+      },
+      {
+        "name": "registerLessonFeedback",
+        "httpStatus": 401,
+        "error": "UNAUTHENTICATED"
+      },
+      {
+        "name": "getMediaPlayback",
+        "httpStatus": 401,
+        "error": "UNAUTHENTICATED"
+      },
+      {
+        "name": "requestAccountDeletion",
+        "httpStatus": 401,
+        "error": "UNAUTHENTICATED"
+      },
+      {
+        "name": "getPayoutReadiness",
+        "httpStatus": 401,
+        "error": "UNAUTHENTICATED"
+      },
+      {
+        "name": "getPayoutSeller",
+        "httpStatus": 401,
+        "error": "UNAUTHENTICATED"
+      }
+    ],
+    "lessonData": {
+      "sampled": 27,
+      "truncated": false,
+      "byStatus": {
+        "rejected": 10,
+        "cancelled": 4,
+        "accepted": 8,
+        "completed": 2,
+        "expired": 3
+      },
+      "active": 8,
+      "activeWithoutValidSchedule": 0,
+      "activeEnded": 8,
+      "activeWithQuotedPrice": 0,
+      "activeWithPaymentId": 0
+    },
+    "iosFirebaseApps": [
+      {
+        "bundleId": "com.seoandjunny.onepoint",
+        "appId": "1:690579090089:ios:45df2a043c5997bead97b8"
+      },
+      {
+        "bundleId": "com.example.myFirstApp",
+        "appId": "1:690579090089:ios:78a7bc63b5660e2aad97b8"
+      }
+    ],
+    "readOnly": true,
+    "payoutTransfersDeployed": false
+  },
+  "hostingReceipt": "2026-12-01-hosting.json",
+  "inAppBrowserSimulation": {
+    "origin": "https://onlyonepoint-lesson.web.app",
+    "results": [
+      {
+        "scenario": "normal",
+        "rendered": true,
+        "retryAvailable": false,
+        "errors": []
+      },
+      {
+        "scenario": "restricted-inapp",
+        "rendered": true,
+        "retryAvailable": false,
+        "errors": []
+      },
+      {
+        "scenario": "hanging-cache",
+        "rendered": true,
+        "retryAvailable": false,
+        "errors": []
+      },
+      {
+        "scenario": "blocked-bootstrap",
+        "rendered": false,
+        "retryAvailable": true,
+        "errors": []
+      }
+    ]
+  },
+  "android": {
+    "verifiedAt": "2026-12-01T03:35:21.935Z",
+    "applicationId": "com.seoandjunny.onepoint",
+    "version": "1.3.0+6",
+    "signedByRegisteredUploadCertificate": true,
+    "certificateSha256": "0008D091B5725D3C4E01918824D08D715512E66E05FEC107B16CDEA5A7B8E2D8",
+    "artifacts": [
+      {
+        "path": "build/app/outputs/bundle/release/app-release.aab",
+        "bytes": 68235553,
+        "sha256": "25603f5dfd0bf2bcc74c699f526a65f758bcdbc5aaf2319369fb33f50291fcdd"
+      },
+      {
+        "path": "build/app/outputs/flutter-apk/app-release.apk",
+        "bytes": 68082644,
+        "sha256": "ed34e1cb509472c613649ec80885fa58842a9f3cb07788e75a5f7c178bb61047"
+      }
+    ],
+    "physicalDeviceTested": false
+  },
+  "nativeConfiguration": {
+    "identifier": "com.seoandjunny.onepoint",
+    "androidAppId": "1:690579090089:android:ff8674948e48faa2ad97b8",
+    "iosAppId": "1:690579090089:ios:45df2a043c5997bead97b8",
+    "sdkConfigurationsMatch": true,
+    "iosBuildResourcesLinked": true,
+    "apnsEnvironmentsConfigured": true,
+    "files": {
+      "android/app/google-services.json": "816e999c9ab716dadc479a9b4ffbedc26f756fe30e2c46e328b7bd7e272eab94",
+      "ios/Runner/GoogleService-Info.plist": "27286f5b5c5c39a8c7e792cf1395ad0deba02e61a30009c32b7e23e29ab6044f",
+      "ios/Runner/Info.plist": "a1f9abbbb741d238ba188447187503bffedd632877e935110ab98a2e0666b39e",
+      "ios/Runner.xcodeproj/project.pbxproj": "7cffd1a281cf2e6f1328819054c9b4d3d0e1bf145c2d7295521857e0c35f2e38",
+      "lib/firebase_options.dart": "7b9991ffcebd18bc5f3600178a96c2c8f3061c8da42a85c7288e6a2ec10cc951"
+    }
+  },
+  "ios": {
+    "checkedAt": "2026-12-01T03:57:35.439Z",
+    "runs": [
+      {
+        "id": 46570882153,
+        "status": "in_progress",
+        "conclusion": null,
+        "headSha": "ea9cdb8f1a4286c57263d8171aa1ddd9edb40ab6",
+        "url": "https://github.com/sinjunha513-cloud/ONEPOINT/actions/runs/46570882153"
+      },
+      {
+        "id": 46569921727,
+        "status": "completed",
+        "conclusion": "failure",
+        "headSha": "3dfe76b31fe4ae5a7cd0ec7f4991e307a5b1a306",
+        "url": "https://github.com/sinjunha513-cloud/ONEPOINT/actions/runs/46569921727"
+      },
+      {
+        "id": 46569122116,
+        "status": "completed",
+        "conclusion": "failure",
+        "headSha": "437c6fdf17ad7efa366bb20a22403535f2765d32",
+        "url": "https://github.com/sinjunha513-cloud/ONEPOINT/actions/runs/46569122116"
+      }
+    ]
+  },
+  "remainingOwnerSetup": "../launch-readiness.json",
+  "policyStatus": "draft",
+  "sourceSha256": {
+    "functions/src/lesson_workflow.ts": "d37cc02614d62565c25fa62c301e1e3bed732025c09ceef0631bfdf793a36e7e",
+    "functions/src/lesson_payments.ts": "ead3d5d3481316cce8201ccc022ce4b6de57e7477aaf627af4a71b0e2c769acc",
+    "functions/src/payment_lifecycle.ts": "f40489a314cbb306d76e1faf2e998b594c61b0cb9da7ff61f0476b368e7b5c5d",
+    "functions/src/payout_service.ts": "afc0dee62d1a3220b993400214d7ccd18daf069ff07b2938a62bc668cbae8f26",
+    "functions/src/payout_gateway.ts": "82d2791b4c68652d8c3eab84a4677a318b2ffa50c2816f9335396d8fd7bf2c97",
+    "functions/src/account_lifecycle.ts": "394917004a8f0f39e14ef05cfe5cd881dec23cdc7e02b66ad7d66c53517025c8",
+    "lib/screens/shortform_feed_screen.dart": "7d2d02a94c023de0387d72c8286e915257dd0c450ac41a59111a60c933ace7fa",
+    "lib/screens/lesson_requests_screen.dart": "d1d373c94447c7f722aa88d3bf87217432a6c361fa48747257ce73e8bd32cf81",
+    "lib/screens/payment_checkout_screen.dart": "168c9e45b5dc23081799ff45c0048dac1a1d2c133e0dba6038b1bf136f81901b",
+    "lib/screens/support_screen.dart": "45350539b7f3cd776623f4b2aa7c256c3c2fa93ce6055d6ac0a1aa19d819a66e",
+    "web/flutter_bootstrap.js": "b71f635e8fe45f30be7f0c91989bf4a4fd52eb14b85084cdfcf29f63e866c184",
+    "firestore.rules": "6b3927066f8b18957a9bf5d28390808616e9f43dcdbac9258c9216ddd4125843",
+    "ios/Podfile": "05bfd518d322d04192f6c3b817aca53c279c4ec5e7b2b39097a418eefb2ac46b"
+  },
+  "limits": [
+    "No actual PG approval, refund or bank transfer; provider transport tests use mocks.",
+    "Browser mobile/in-app checks are headless simulations, not physical phones.",
+    "Signed Android builds do not establish Google Play admission or live merchant readiness.",
+    "Apple signing, APNs, account provisioning and physical-device validation require owner setup.",
+    "Public prelaunch policy copy is not a legal certification; undecided commercial terms remain a draft."
+  ],
+  "safety": {
+    "existingProductionLessonsAlteredForTesting": false,
+    "existingPaymentModePreserved": true,
+    "privateSigningKeysCommitted": false,
+    "userOwnedUntrackedBrandIconPreserved": true
+  }
+}

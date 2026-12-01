@@ -10,7 +10,15 @@ enum PaymentStatus {
   unknown
 }
 
-enum PayoutStatus { pending, ready, completed, held, cancelled, unknown }
+enum PayoutStatus {
+  pending,
+  ready,
+  processing,
+  completed,
+  held,
+  cancelled,
+  unknown
+}
 
 /// Read-only DTO for server-issued payment views. There is deliberately no
 /// toMap/save method or provider secret/payment-key field.
@@ -93,6 +101,7 @@ class PaymentModel {
       payoutStatus: switch (data['payoutStatus']) {
         'pending' => PayoutStatus.pending,
         'ready' => PayoutStatus.ready,
+        'processing' => PayoutStatus.processing,
         'completed' => PayoutStatus.completed,
         'held' => PayoutStatus.held,
         'cancelled' => PayoutStatus.cancelled,

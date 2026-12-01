@@ -30,6 +30,10 @@ void main() {
     expect(model.payoutStatus, PayoutStatus.pending);
     expect(model.paidAt, null);
     expect(model.createdAt!.isUtc, true);
+    expect(
+        PaymentModel.fromMap({...payment(), 'payoutStatus': 'processing'})
+            .payoutStatus,
+        PayoutStatus.processing);
   });
   test('coach projection can omit student and provider references', () {
     final data = payment()..remove('studentUid');
