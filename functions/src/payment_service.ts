@@ -7,7 +7,7 @@ import {discountedQuote} from "./reward_domain";
 
 export class PaymentService {
   constructor(private readonly store: PaymentStore,
-    private readonly gatewayMode: "test" | "demo" = "test") {}
+    private readonly gatewayMode: "test" | "demo" | "live" = "test") {}
 
   async prepare(uid: string, lessonId: string, policy: FeePolicy): Promise<PaymentDocument> {
     const paymentId = paymentIdFor(lessonId);
@@ -15,13 +15,14 @@ export class PaymentService {
       const lesson = await transaction.lesson(lessonId);
       if (!lesson) throw new HttpsError("not-found", "Lesson not found.");
       const amount = validateLesson(lesson, uid);
+      if(!(lesson.scheduledStartAt instanceof Timestamp)||!(lesson.scheduledEndAt instanceof Timestamp)||lesson.scheduledEndAt.toMillis()<=lesson.scheduledStartAt.toMillis()||lesson.scheduledEndAt.toMillis()<=Date.now()||lesson.scheduleProposal?.status==='pending'||lesson.completionReview?.status==='pending')throw new HttpsError('failed-precondition','레슨 일정을 확정하고 종료 시각 전에 결제를 진행해 주세요.');
       const student = await transaction.account(uid);
       const coach = await transaction.account(lesson.instructorUid);
       const instructor = await transaction.instructor(lesson.instructorUid);
       const existing = await transaction.payment(paymentId);
       const coupon = lesson.couponId ? await transaction.coupon?.(uid, lesson.couponId) : undefined;
-      if (!["student", "coach"].includes(student?.role ?? "") || student?.profileCompleted !== true ||
-          coach?.role !== "coach" || instructor?.status !== "approved" ||
+      if (!["student", "coach"].includes(student?.role ?? "") || student?.profileCompleted !== true || (student.accountStatus??'active')!=='active'||
+          coach?.role !== "coach" || coach.profileCompleted!==true || (coach.accountStatus??'active')!=='active' || instructor?.status !== "approved" ||
           instructor.uid !== lesson.instructorUid || instructor.userId !== lesson.instructorUid) {
         throw new HttpsError("failed-precondition", "Completed student and approved coach accounts are required.");
       }
@@ -98,6 +99,7 @@ export function projectPayment(payment: PaymentDocument, coachOnly = false): Rec
     netCoachAmount: payment.netCoachAmount ?? payment.coachAmount,
     createdAt: isoTime(payment.createdAt), paidAt: isoTime(payment.paidAt),
     cancelledAt: isoTime(payment.cancelledAt), refundedAt: isoTime(payment.refundedAt),
+    payoutPaidAt: isoTime(payment.payoutPaidAt),
   };
   if (!coachOnly) Object.assign(view, {
     studentUid: payment.studentUid, provider: payment.provider, mode: payment.mode,

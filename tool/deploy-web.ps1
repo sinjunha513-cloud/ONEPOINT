@@ -7,6 +7,8 @@ Push-Location $workspaceRoot
 try {
   $env:DEBUG = $null
   $env:FIREBASE_CLI_DISABLE_UPDATE_CHECK = 'true'
+  & node tool/generate-public-policies.mjs --check
+  if ($LASTEXITCODE -ne 0) { throw 'Public policies must be regenerated before building.' }
   if (-not $SkipBuild) {
     & flutter build web
     if ($LASTEXITCODE -ne 0) { throw 'Web build failed.' }

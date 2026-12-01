@@ -6,7 +6,7 @@ export const supportedSports = [
 
 export type LessonStatus = "pending" | "accepted" | "rejected" | "confirmed" | "completed" | "cancelled" | "expired";
 export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled" | "refunded" | "partial_refunded";
-export type PayoutStatus = "pending" | "ready" | "completed" | "held" | "cancelled";
+export type PayoutStatus = "pending" | "ready" | "processing" | "completed" | "held" | "cancelled";
 export type ServerTime = Timestamp | FieldValue;
 
 // The existing status/studentUid/instructorUid names are deliberately retained.
@@ -25,6 +25,10 @@ export interface LessonDocument {
   currency?: "KRW";
   paymentId?: string;
   paymentStatus?: PaymentStatus;
+  scheduledStartAt?: Timestamp;
+  scheduledEndAt?: Timestamp;
+  scheduleProposal?: {status:string};
+  completionReview?: {status:string};
   couponId?: string;
   originalPrice?: number;
   discountAmount?: number;
@@ -48,7 +52,7 @@ export interface PaymentDocument {
   paymentStatus: PaymentStatus;
   payoutStatus: PayoutStatus;
   provider: "toss" | "demo";
-  mode: "test" | "demo";
+  mode: "test" | "demo" | "live";
   providerOrderId: string;
   paymentMethod: string | null;
   refundedAmount: number;
@@ -60,6 +64,7 @@ export interface PaymentDocument {
   paidAt: ServerTime | null;
   cancelledAt: ServerTime | null;
   refundedAt: ServerTime | null;
+  payoutPaidAt?: ServerTime;
   couponId?: string;
   originalPrice?: number;
   discountAmount?: number;
@@ -86,6 +91,6 @@ export interface RefundRecord {
   refundedAt: ServerTime | null;
 }
 
-export interface AccountDocument { role: string; profileCompleted?: boolean; }
+export interface AccountDocument { role: string; profileCompleted?: boolean; accountStatus?:string; }
 export interface InstructorDocument { status: string; uid: string; userId: string; }
 export interface FeePolicy { platformFeeBps: number; }

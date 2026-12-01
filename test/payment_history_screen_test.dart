@@ -16,8 +16,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('결제 테스트 연동 준비 중'), findsOneWidget);
-    expect(find.textContaining('토스페이먼츠 테스트 상점 키'), findsOneWidget);
+    expect(find.text('결제 서비스 준비 중'), findsOneWidget);
+    expect(find.textContaining('결제 없이 레슨을 진행'), findsOneWidget);
     expect(find.textContaining('요청을 처리하지 못했습니다'), findsNothing);
   });
 }

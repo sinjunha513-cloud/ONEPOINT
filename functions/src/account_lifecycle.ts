@@ -72,8 +72,12 @@ async function cleanupStep(uid:string,job:Data,io:CleanupAdapters):Promise<{done
         const author=authorRef?(await tx.get(authorRef)).data():null;
         if(!like.exists)return;
         tx.delete(d.ref);
-        if(video)tx.update(feed,{likes:Math.max(0,Number(video.likes??0)-1)});
-        if(author&&authorRef)tx.update(authorRef,{feedLikeCount:Math.max(0,Number(author.feedLikeCount??0)-1)});
+        // Video deletion owns the entire counter adjustment once marked.
+        // Its child likes can still exist before recursive cleanup finishes.
+        if(video&&video.deleting!==true&&Number(video.likes??0)>0){
+          tx.update(feed,{likes:Number(video.likes)-1});
+          if(author&&authorRef)tx.update(authorRef,{feedLikeCount:Math.max(0,Number(author.feedLikeCount??0)-1)});
+        }
       });
     }return {done:page.empty};
   }

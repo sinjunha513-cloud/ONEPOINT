@@ -42,6 +42,7 @@ class _ShortformFeedScreenState extends State<ShortformFeedScreen> {
   final _extra = <QueryDocumentSnapshot<Map<String, dynamic>>>[];
   QueryDocumentSnapshot<Map<String, dynamic>>? _tail;
   bool _hasMore = false, _loadingMore = false;
+  bool _pagingFailed = false;
   int _version = 0;
   late Future<QuerySnapshot<Map<String, dynamic>>> _firstPage;
   StreamSubscription? _blocks;
@@ -83,6 +84,7 @@ class _ShortformFeedScreenState extends State<ShortformFeedScreen> {
       _extra.clear();
       _currentPage = 0;
       _loadingMore = false;
+      _pagingFailed = false;
       _hasMore = false;
       _firstPage = _fetchFirst();
     });
@@ -97,9 +99,12 @@ class _ShortformFeedScreenState extends State<ShortformFeedScreen> {
 
   Future<void> _more() async {
     final tail = _tail;
-    if (tail == null || _loadingMore) return;
+    if (tail == null || _loadingMore || !_hasMore) return;
     final v = _version;
-    setState(() => _loadingMore = true);
+    setState(() {
+      _loadingMore = true;
+      _pagingFailed = false;
+    });
     try {
       final page = await _query.startAfterDocument(tail).limit(20).get();
       if (mounted && v == _version) {
@@ -110,7 +115,8 @@ class _ShortformFeedScreenState extends State<ShortformFeedScreen> {
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && v == _version) {
+        setState(() => _pagingFailed = true);
         ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('추가 영상을 불러오지 못했습니다. 다시 시도해 주세요.')));
       }
@@ -196,6 +202,28 @@ class _ShortformFeedScreenState extends State<ShortformFeedScreen> {
                     seen.add(d.id) && !_blocked.contains(d.data()['userId']))
                 .toList();
             if (docs.isEmpty) {
+              if (_hasMore) {
+                final version = _version;
+                if (!_loadingMore && !_pagingFailed) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted &&
+                        version == _version &&
+                        !_loadingMore &&
+                        !_pagingFailed &&
+                        _hasMore) {
+                      unawaited(_more());
+                    }
+                  });
+                }
+                return Center(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  if (!_pagingFailed) const CircularProgressIndicator(),
+                  const SizedBox(height: 12),
+                  Text(_pagingFailed ? '영상을 더 불러오지 못했습니다.' : '다른 영상을 찾고 있어요.'),
+                  if (_pagingFailed)
+                    TextButton(onPressed: _more, child: const Text('다시 불러오기')),
+                ]));
+              }
               return const Center(
                 child: Padding(
                   padding: EdgeInsets.all(28),

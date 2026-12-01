@@ -11,7 +11,7 @@ import {PaymentStore, PaymentTransaction} from "../src/store";
 
 class MemoryStore implements PaymentStore {
   lessons = new Map<string, LessonDocument>([["lesson", {status: "accepted", studentUid: "student",
-    instructorUid: "coach", participantIds: ["coach", "student"], price: 50000, currency: "KRW"}]]);
+    instructorUid: "coach", participantIds: ["coach", "student"], price: 50000, currency: "KRW",scheduledStartAt:Timestamp.fromMillis(Date.now()+86400000),scheduledEndAt:Timestamp.fromMillis(Date.now()+90000000)}]]);
   accounts = new Map<string, AccountDocument>([["student", {role: "student", profileCompleted: true}],
     ["coach", {role: "coach", profileCompleted: true}], ["admin", {role: "admin"}]]);
   instructors = new Map<string, InstructorDocument>([["coach", {status: "approved", uid: "coach", userId: "coach"}]]);

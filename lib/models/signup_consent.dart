@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../config/operator_info.dart';
 
 /// Versioned consent text. Operator identity/contact and Firebase processing
 /// arrangements must be completed and reviewed before a public launch.
@@ -38,6 +39,10 @@ ONEPOINT는 스포츠 코치 탐색, 레슨 신청·매칭, 채팅, 활동 기�
 
 7. 분쟁
 이 약관은 대한민국 법령에 따라 해석하며 분쟁은 관련 법령에 따라 해결합니다. 법령이 정한 이용자의 권리를 제한하지 않습니다.
+
+운영자 및 고객지원
+${OperatorInfo.name} · ${OperatorInfo.email} · ${OperatorInfo.phone}
+이용약관: ${OperatorInfo.website}/terms.html
 ''';
 
   static const privacy = '''개인정보 수집·이용 동의
@@ -60,5 +65,8 @@ ONEPOINT는 스포츠 코치 탐색, 레슨 신청·매칭, 채팅, 활동 기�
 
 권리 행사
 회원은 운영자에게 개인정보 열람·정정·삭제 및 처리정지를 요청할 수 있습니다. 프로필 설정에서 제공되는 항목은 직접 수정할 수 있습니다.
+운영자: ${OperatorInfo.name}
+문의·권리 행사: ${OperatorInfo.email} · ${OperatorInfo.phone}
+개인정보 처리 안내: ${OperatorInfo.website}/privacy.html
 ''';
 }

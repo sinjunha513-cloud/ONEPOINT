@@ -1,0 +1,15 @@
+{
+  "version": "2026-11-27-1",
+  "status": "draft",
+  "paidService": "대면 스포츠 레슨 및 실시간 1:1 코칭",
+  "studentCancellationBeforeStart": "전액 환불",
+  "coachCancellation": "미제공 레슨 전액 환불",
+  "afterStart": "제공되지 않은 부분과 분쟁 사유를 확인하여 관련 법령에 따라 검토",
+  "payoutHoldDays": 7,
+  "payoutCadence": "수강생 완료 확인 후 7일을 두고 운영자 검토를 거쳐 주 1회 지급",
+  "disputeHandling": "취소·환불·완료 이의 제기 검토 중인 정산은 지급 보류",
+  "discountFunding": "월 20회 목표 할인권은 플랫폼 수수료에서 부담하며 코치의 원래 정산액 유지",
+  "platformFeeBps": 1200,
+  "pgProcessingCosts": "계약 조건 확인 후 별도 확정",
+  "approvalRequired": true
+}

@@ -7,6 +7,7 @@ import 'role_selection_screen.dart';
 import 'session_gate_screen.dart';
 import '../widgets/onepoint_logo.dart';
 import 'password_reset_screen.dart';
+import 'support_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.service, this.homeBuilder});
@@ -308,7 +309,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // 추가된 기능: 회원가입 버튼 클릭 시 역할 선택 화면으로 이동
+                    // 가입 유형은 회원가입 흐름에서 선택합니다.
                     Wrap(
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -339,6 +340,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ],
                     ),
+                    TextButton(
+                        onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const SupportScreen())),
+                        child: const Text('고객지원 · 이용 안내')),
                   ],
                 ),
               )),

@@ -1,5 +1,6 @@
 import {HttpsError} from "firebase-functions/v2/https";
 import {assertTestSecret} from "./config";
+import {assertGatewaySecret} from './commerce_controls';
 import {ConfirmRequest, CancelRequest} from "./gateway";
 import {Firestore} from "firebase-admin/firestore";
 
@@ -8,6 +9,7 @@ export interface GatewayPayment {
   status: "DONE" | "CANCELED" | "PARTIAL_CANCELED"; balanceAmount: number; paymentMethod: string;
 }
 export interface Gateway {
+  readonly mode?: 'test'|'live'|'demo';
   confirm(request: ConfirmRequest): Promise<GatewayPayment>;
   cancel(request: CancelRequest): Promise<GatewayPayment>;
   get(paymentKey: string): Promise<GatewayPayment>;
@@ -30,9 +32,9 @@ function validated(data: Record<string, unknown>): GatewayPayment {
     paymentMethod: typeof data.method === "string" ? data.method : "카드"};
 }
 
-export class TossTestGateway implements Gateway {
-  constructor(private readonly secret: string, private readonly transport: typeof fetch = fetch) {
-    assertTestSecret(secret);
+export class TossGateway implements Gateway {
+  constructor(private readonly secret: string, readonly mode:'test'|'live', private readonly transport: typeof fetch = fetch) {
+    assertGatewaySecret(secret,mode);
   }
   private async api(path: string, body?: Record<string, unknown>, idempotencyKey?: string): Promise<GatewayPayment> {
     let response: Response;
@@ -71,8 +73,13 @@ export class TossTestGateway implements Gateway {
   get(paymentKey: string) { return this.api(`/${encodeURIComponent(paymentKey)}`); }
 }
 
+export class TossTestGateway extends TossGateway {
+  constructor(secret:string,transport:typeof fetch=fetch){assertTestSecret(secret);super(secret,'test',transport);}
+}
+
 /** In-memory PG simulator. It can only be constructed for isolated demo emulators. */
 export class DemoGateway implements Gateway {
+  readonly mode='demo' as const;
   private payments = new Map<string, GatewayPayment>();
   private results = new Map<string, GatewayPayment>();
   constructor(env: NodeJS.ProcessEnv = process.env, private readonly db?: Firestore) {

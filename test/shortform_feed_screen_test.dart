@@ -8,6 +8,38 @@ import 'package:onepoint_lesson/services/feed_service.dart';
 import 'package:onepoint_lesson/widget/video_item_widget.dart';
 
 void main() {
+  testWidgets('feed skips fully blocked pages to show the next visible video',
+      (tester) async {
+    final db = FakeFirebaseFirestore();
+    await db
+        .doc('user_blocks/viewer/members/blocked')
+        .set({'targetUid': 'blocked'});
+    for (var i = 0; i < 41; i++) {
+      await db.doc('public_feed_videos/clip-$i').set({
+        'userId': i < 40 ? 'blocked' : 'allowed',
+        'userName': '작성자',
+        'title': '영상 $i',
+        'videoUrl': '',
+        'likes': 0,
+        'createdAt': Timestamp.fromMillisecondsSinceEpoch(50000 - i * 1000),
+      });
+    }
+    await tester.pumpWidget(MaterialApp(
+        theme: ThemeData.dark(),
+        home: ShortformFeedScreen(
+          isActive: false,
+          firestore: db,
+          feedService: FeedService(
+              firestore: db,
+              auth: MockFirebaseAuth(
+                  mockUser: MockUser(uid: 'viewer'), signedIn: true)),
+        )));
+    await tester.pumpAndSettle();
+    expect(find.text('영상 40'), findsOneWidget);
+    expect(find.byType(PageView), findsOneWidget);
+    expect(find.textContaining('등록된 영상이 없습니다.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
       'automatic feed pagination keeps the currently visible video while adding the next page',
       (tester) async {

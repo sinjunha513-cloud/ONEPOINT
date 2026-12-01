@@ -6,6 +6,7 @@ import 'password_reset_screen.dart';
 import 'blocked_users_screen.dart';
 import 'notification_settings_screen.dart';
 import 'login_screen.dart';
+import 'support_screen.dart';
 
 class AccountSettingsScreen extends StatefulWidget {
   const AccountSettingsScreen(
@@ -60,6 +61,11 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: const Text('계정 설정')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
+        ListTile(
+            leading: const Icon(Icons.support_agent),
+            title: const Text('고객지원·이용 안내'),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const SupportScreen()))),
         ListTile(
             leading: const Icon(Icons.lock_reset),
             title: const Text('비밀번호 재설정'),

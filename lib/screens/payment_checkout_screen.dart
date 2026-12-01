@@ -24,6 +24,7 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen> {
   String? _error;
   bool _busy = false;
   bool _paid = false;
+  bool _termsAccepted = false;
   @override
   void initState() {
     super.initState();
@@ -38,7 +39,7 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen> {
     try {
       if (!await _service.isPaymentTestEnabled()) {
         throw StateError(
-          '결제 테스트 연동 준비 중입니다. 토스페이먼츠 테스트 상점 키 등록 후 이용할 수 있습니다.',
+          '결제 서비스가 준비 중입니다. 이용 가능해지면 안내드리겠습니다.',
         );
       }
       final payment = await _service.prepare(widget.lessonId);
@@ -57,6 +58,11 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen> {
       _error = null;
     });
     try {
+      if (_payment?['mode'] == 'live') {
+        if (!_termsAccepted) throw StateError('취소·환불 조건을 확인하고 동의해 주세요.');
+        await _service.acceptTerms(_payment!['paymentId'] as String,
+            _payment!['policyVersion'] as String);
+      }
       if (paymentDemo) {
         await _service.confirm(
             _payment!['paymentId'] as String, 'demo_${_payment!['paymentId']}');
@@ -138,6 +144,21 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen> {
                             style:
                                 const TextStyle(color: Colors.orangeAccent))),
                   const SizedBox(height: 24),
+                  if (_payment?['mode'] == 'live' && !_paid) ...[
+                    TextButton(
+                        onPressed: () => launchUrl(
+                            Uri.parse(
+                                'https://onlyonepoint-lesson.web.app/refund.html'),
+                            mode: LaunchMode.externalApplication),
+                        child: const Text('취소·환불 조건 확인')),
+                    CheckboxListTile(
+                        value: _termsAccepted,
+                        onChanged: _busy
+                            ? null
+                            : (value) =>
+                                setState(() => _termsAccepted = value == true),
+                        title: const Text('레슨 금액과 취소·환불 조건을 확인하고 동의합니다.')),
+                  ],
                   if (_busy)
                     const Center(child: CircularProgressIndicator())
                   else if (_paid)
@@ -146,9 +167,15 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen> {
                         child: const Text('내 레슨으로 돌아가기'))
                   else if (_payment != null)
                     FilledButton(
-                        onPressed: _pay,
-                        child: const Text(
-                            paymentDemo ? '체험 결제 확인하기' : '토스 테스트 결제하기'))
+                        onPressed:
+                            _payment?['mode'] == 'live' && !_termsAccepted
+                                ? null
+                                : _pay,
+                        child: Text(paymentDemo
+                            ? '체험 결제 확인하기'
+                            : _payment?['mode'] == 'live'
+                                ? '결제하기'
+                                : '테스트 결제하기'))
                   else
                     FilledButton(onPressed: _load, child: const Text('다시 확인')),
                   const SizedBox(height: 16),

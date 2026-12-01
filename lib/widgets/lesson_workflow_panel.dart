@@ -78,7 +78,7 @@ class LessonWorkflowPanel extends StatelessWidget {
         Text('취소 사유: ${data['cancellationReason']}'),
       if (proposal is Map &&
           proposal['status'] == 'pending' &&
-          const ['pending', 'accepted'].contains(data['status']))
+          const ['pending', 'accepted', 'confirmed'].contains(data['status']))
         _box([
           const Text('날짜 변경 승인 대기',
               style: TextStyle(
@@ -127,7 +127,7 @@ class LessonWorkflowPanel extends StatelessWidget {
         ]),
       if (review is Map &&
           review['status'] == 'pending' &&
-          data['status'] == 'accepted')
+          const ['accepted', 'confirmed'].contains(data['status']))
         _box([
           Text(student ? '수업 참여를 확인해 주세요' : '수강생 참여 확인 대기',
               style: const TextStyle(
@@ -161,7 +161,7 @@ class LessonWorkflowPanel extends StatelessWidget {
       if (review is Map && review['resolutionReason'] is String)
         Text('관리자 처리 사유: ${review['resolutionReason']}'),
       if (student &&
-          data['status'] == 'accepted' &&
+          const ['accepted', 'confirmed'].contains(data['status']) &&
           ended &&
           (review is! Map ||
               !['pending', 'disputed'].contains(review['status'])))

@@ -278,12 +278,179 @@ test('release: public feed is redacted, hidden on moderation, and playback check
 });
 const nativeDevice=n=>({provider:'fcm',token:'test_registration_token_'+String(n).padStart(25,'a')});
 
+async function paidWorkflowFixture(ended=true) {
+  const startAt=new Date(Date.now()+(ended?-7200000:86400000)),endAt=new Date(Date.now()+(ended?-3600000:90000000));
+  await seed('lesson_requests/release_paid',{...lesson,workflowVersion:2,activeRequestKey:'release_paid',status:'confirmed',paymentRequired:true,paymentId:'release_payment',paymentStatus:'paid',price:10000,currency:'KRW',slotId:'release_slot',scheduledStartAt:startAt,scheduledEndAt:endAt,createdAt:new Date()});
+  await seed('payments/release_payment',{schemaVersion:1,paymentId:'release_payment',lessonId:'release_paid',studentUid:'student',instructorUid:'coach',amount:10000,currency:'KRW',platformFeeBps:1200,platformFeeRate:0.12,platformFee:1200,coachAmount:8800,refundedAmount:0,paymentStatus:'paid',payoutStatus:'pending',provider:'toss',mode:'test',providerOrderId:'release_payment',createdAt:new Date(),paidAt:new Date(),updatedAt:new Date()});
+  await seed('payment_gateway_records/release_payment',{providerPaymentKey:'test_audit_key',operation:'idle',leaseUntil:new Date(0)});
+  await seed('instructors/coach/availability/release_slot',{coachUid:'coach',status:'booked',lessonId:'release_paid',startAt,endAt});
+  await seed('active_lesson_requests/release_paid',{requestId:'release_paid',participantIds:['coach','student']});
+}
+
+test('paid workflow: end time and student confirmation protect rewards, settlement and slot release exactly once',async()=>{
+  await paidWorkflowFixture(false);
+  const body={lessonId:'release_paid',reviewScore:5,feedback:'paid workflow',signatureMove:'kick'};
+  await assert.rejects(call('completeLesson','coach',body),{code:'failed-precondition'});
+  const prior=process.env.PAYMENT_PREPARATION_ENABLED;process.env.PAYMENT_PREPARATION_ENABLED='true';
+  try { await assert.rejects(call('completePaidLesson','coach',{lessonId:'release_paid',reviewScore:5,reviewFeedback:'paid workflow',signatureMove:'kick',attendanceConfirmed:true}),{code:'failed-precondition'}); }
+  finally { if(prior===undefined)delete process.env.PAYMENT_PREPARATION_ENABLED;else process.env.PAYMENT_PREPARATION_ENABLED=prior; }
+  await paidWorkflowFixture(true);
+  await call('completeLesson','coach',body);
+  await env.withSecurityRulesDisabled(async c=>{
+    const d=c.firestore();assert.equal((await getDoc(doc(d,'payments/release_payment'))).data().payoutStatus,'pending');assert.equal((await getDoc(doc(d,'users/student'))).data().lessonCount,0);
+  });
+  await call('respondLessonCompletion','student',{lessonId:'release_paid',decision:'confirm'});
+  await call('respondLessonCompletion','student',{lessonId:'release_paid',decision:'confirm'});
+  await env.withSecurityRulesDisabled(async c=>{
+    const d=c.firestore();assert.equal((await getDoc(doc(d,'users/student'))).data().lessonCount,1);assert.equal((await getDoc(doc(d,'payments/release_payment'))).data().payoutStatus,'ready');assert.equal((await getDoc(doc(d,'payment_stats/summary'))).data().completedLessonCount,1);assert.equal((await getDoc(doc(d,'instructors/coach/availability/release_slot'))).data().status,'available');assert.equal((await getDoc(doc(d,'active_lesson_requests/release_paid'))).exists(),false);
+  });
+});
+
+test('paid workflow: schedule approvals preserve the charge and release the precise previous slot',async()=>{
+  await paidWorkflowFixture(false);
+  const startAt=new Date(Date.now()+172800000),endAt=new Date(Date.now()+176400000);
+  await seed('instructors/coach/availability/next_paid',{coachUid:'coach',status:'available',startAt,endAt});
+  await call('rescheduleLesson','student',{lessonId:'release_paid',slotId:'next_paid'});
+  await assert.rejects(call('respondScheduleChange','student',{lessonId:'release_paid',decision:'approve'}),{code:'permission-denied'});
+  await call('respondScheduleChange','coach',{lessonId:'release_paid',decision:'approve'});
+  await env.withSecurityRulesDisabled(async c=>{const d=c.firestore(),l=(await getDoc(doc(d,'lesson_requests/release_paid'))).data();assert.equal(l.status,'confirmed');assert.equal(l.price,10000);assert.equal(l.paymentId,'release_payment');assert.equal((await getDoc(doc(d,'instructors/coach/availability/release_slot'))).data().status,'available');assert.equal((await getDoc(doc(d,'instructors/coach/availability/next_paid'))).data().status,'booked');});
+});
+
+test('paid workflow: disputes hold settlement, require operator review and cannot silently cancel a charge',async()=>{
+  await paidWorkflowFixture(true);
+  await call('completeLesson','coach',{lessonId:'release_paid',reviewScore:5,feedback:'review',signatureMove:'kick'});
+  await call('respondLessonCompletion','student',{lessonId:'release_paid',decision:'dispute',reason:'review required'});
+  await env.withSecurityRulesDisabled(async c=>assert.equal((await getDoc(doc(c.firestore(),'payments/release_payment'))).data().payoutStatus,'held'));
+  await assert.rejects(call('resolveLessonDispute','admin',{lessonId:'release_paid',decision:'cancel',reason:'cancel'}),{code:'failed-precondition'});
+  await call('resolveLessonDispute','admin',{lessonId:'release_paid',decision:'reopen',reason:'reopen'});
+  await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();assert.equal((await getDoc(doc(d,'lesson_requests/release_paid'))).data().status,'confirmed');assert.equal((await getDoc(doc(d,'payments/release_payment'))).data().payoutStatus,'pending');});
+});
+
+test('paid workflow: refund holds, pending charges and mismatched payment ownership reject completion',async()=>{
+  for(const change of [{refundStatus:'requested',payoutStatus:'held'},{paymentStatus:'pending',paidAt:null},{studentUid:'other'}]){
+    await paidWorkflowFixture(true);
+    await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'payments/release_payment'),change));
+    await assert.rejects(call('completeLesson','coach',{lessonId:'release_paid',reviewScore:5,feedback:'review',signatureMove:'kick'}),{code:'failed-precondition'});
+  }
+});
+
+test('paid workflow: expired confirmed schedule proposals release their hold without cancelling the payment',async()=>{
+  await paidWorkflowFixture(false);
+  await seed('instructors/coach/availability/expired_paid_hold',{coachUid:'coach',status:'held',lessonId:'release_paid',startAt:new Date(Date.now()+172800000),endAt:new Date(Date.now()+176400000),holdExpiresAt:new Date(0)});
+  await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'lesson_requests/release_paid'),{scheduleProposal:{status:'pending',slotId:'expired_paid_hold',revision:1,expiresAt:new Date(0)}}));
+  await require('../functions/lib/src/lesson_workflow.js').expireLesson('release_paid');
+  await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();assert.equal((await getDoc(doc(d,'lesson_requests/release_paid'))).data().status,'confirmed');assert.equal((await getDoc(doc(d,'instructors/coach/availability/expired_paid_hold'))).data().status,'available');assert.equal((await getDoc(doc(d,'payments/release_payment'))).data().paymentStatus,'paid');});
+});
+
+test('paid workflow: expired PG leases still require reconciliation before completion',async()=>{
+  await paidWorkflowFixture(true);
+  await seed('payment_gateway_records/release_payment',{operation:'refunding',providerPaymentKey:'test_audit_key',leaseUntil:new Date(0)});
+  await assert.rejects(call('completeLesson','coach',{lessonId:'release_paid',reviewScore:4,feedback:'',signatureMove:'kick'}),{code:'failed-precondition'});
+});
+test('live payment: current policy consent is server-recorded and required before charging',async()=>{
+  await paidWorkflowFixture(false);
+  const adminRequire=createRequire(new URL('../functions/package.json',import.meta.url));
+  const d=adminRequire('firebase-admin/firestore').getFirestore();
+  await d.doc('payments/release_payment').update({mode:'live',paymentStatus:'pending',paidAt:null});
+  await d.doc('lesson_requests/release_paid').update({status:'accepted',paymentStatus:'pending'});
+  await d.doc('payment_gateway_records/release_payment').delete();
+  await seed('commerce_settings/active',{policyVersion:'2026-11-27-1',policyApprovedAt:new Date(),contractVerified:true,paymentsEnabled:true});
+  const {PaymentLifecycle}=require('../functions/lib/src/payment_lifecycle.js');let charges=0;
+  const api=new PaymentLifecycle(d,{mode:'live',async confirm(){charges++;return {paymentKey:'live_key',providerOrderId:'release_payment',amount:10000,currency:'KRW',balanceAmount:10000,status:'DONE',paymentMethod:'card'};}});
+  await assert.rejects(api.confirm('student','release_payment','live_key'),{code:'failed-precondition'});assert.equal(charges,0);
+  const values={PAYMENT_PREPARATION_ENABLED:'true',PAYMENT_GATEWAY_MODE:'toss-live',LIVE_PAYMENTS_ENABLED:'true'},prior={};
+  for(const [key,value]of Object.entries(values)){prior[key]=process.env[key];process.env[key]=value;}
+  try {
+    await assert.rejects(call('acceptPaymentTerms','other',{paymentId:'release_payment',policyVersion:'2026-11-27-1'}),{code:'permission-denied'});
+    await assert.rejects(call('acceptPaymentTerms','student',{paymentId:'release_payment',policyVersion:'old'}),{code:'failed-precondition'});
+    await call('acceptPaymentTerms','student',{paymentId:'release_payment',policyVersion:'2026-11-27-1'});
+  } finally {for(const [key,value]of Object.entries(prior)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
+  assert.equal((await api.confirm('student','release_payment','live_key')).paymentStatus,'paid');assert.equal(charges,1);
+  for(const uid of ['student','admin'])await assertFails(setDoc(doc(db(uid),'payment_terms/release_payment'),{forged:true}));
+});
+
+test('withdrawal and video deletion share one like-counter adjustment',async()=>{
+  await seed('users/leaver',profile('leaver',{accountStatus:'deleting'}));
+  await seed('users/coach',profile('coach',{role:'coach',feedLikeCount:10}));
+  await seed('feed_videos/deleting',{userId:'coach',deleting:true,likes:0,storagePath:'videos/coach/deleting.mp4'});
+  await seed('feed_videos/deleting/likes/leaver',{userId:'leaver',createdAt:new Date()});
+  await seed('account_deletions/leaver',{uid:'leaver',role:'student',status:'pending',phase:5});
+  await require('../functions/lib/src/account_lifecycle.js').processAccountDeletion('leaver',{disableAuth:async()=>{},deleteAuth:async()=>{},deleteFile:async()=>{},deletePrefix:async()=>true});
+  await env.withSecurityRulesDisabled(async c=>assert.equal((await getDoc(doc(c.firestore(),'users/coach'))).data().feedLikeCount,10));
+});
+
 async function publicFeedback(videoId='feedback_public') {
   const storagePath=`lesson_feedback/lesson/student/${videoId}.mp4`;
   await assertSucceeds(uploadBytes(ref(store('student'),storagePath),bytes,{contentType:'video/mp4'}));
   const input={lessonId:'lesson',videoId,storagePath,title:'패스 연습 피드백',description:'공개 연습 영상'};
   return {input,...await call('registerLessonFeedback','student',input)};
 }
+
+async function payoutFixture({hold=0,daysAgo=8}={}) {
+  await paidWorkflowFixture(true);
+  await seed('commerce_settings/active',{policyVersion:'2026-11-27-1',policyApprovedAt:new Date(),contractVerified:true,payoutsEnabled:true,payoutHoldDays:hold});
+  await env.withSecurityRulesDisabled(async c=>{
+    await updateDoc(doc(c.firestore(),'lesson_requests/release_paid'),{status:'completed',completedAt:new Date(Date.now()-daysAgo*86400000),completionReview:{status:'confirmed'}});
+    await updateDoc(doc(c.firestore(),'payments/release_payment'),{payoutStatus:'ready'});
+  });
+  const {PayoutService,sellerReference}=require('../functions/lib/src/payout_service.js');
+  const adminRequire=createRequire(new URL('../functions/package.json',import.meta.url));
+  const adminDb=adminRequire('firebase-admin/firestore').getFirestore();
+  const gateway={mode:'test',posts:0,current:null,timeout:false,providerStatus:'IN_PROGRESS',
+    async seller(id){return {id,refSellerId:sellerReference('coach'),status:'APPROVED'};},
+    async request(input){this.posts++;this.current={id:'provider_'+this.posts,...input,status:this.providerStatus};if(this.timeout)throw Error('ambiguous');return this.current;},
+    async get(id){assert.equal(id,this.current.id);return this.current;},
+    async find(ref){return this.current?.refPayoutId===ref?this.current:null;}};
+  const api=new PayoutService(adminDb,gateway);await api.linkSeller('coach','seller_verified');
+  return {api,gateway,adminDb};
+}
+
+test('payout: unapproved commerce, disputed attendance and hold period cannot transfer funds',async()=>{
+  const {api,gateway,adminDb}=await payoutFixture({hold:7,daysAgo:1});
+  await assert.rejects(api.request('release_payment'),{code:'failed-precondition'});
+  await adminDb.doc('lesson_requests/release_paid').update({completedAt:new Date(Date.now()-8*86400000),completionReview:{status:'disputed'}});
+  await assert.rejects(api.request('release_payment'),{code:'failed-precondition'});
+  await adminDb.doc('commerce_settings/active').update({contractVerified:false});
+  await assert.rejects(api.request('release_payment'),{code:'failed-precondition'});assert.equal(gateway.posts,0);
+});
+test('payout: duplicates reconcile and verified completion increments paid totals exactly once',async()=>{
+  const {api,gateway,adminDb}=await payoutFixture();
+  assert.equal((await api.request('release_payment')).status,'processing');
+  assert.equal((await api.request('release_payment')).status,'processing');assert.equal(gateway.posts,1);
+  const {PaymentLifecycle}=require('../functions/lib/src/payment_lifecycle.js');
+  await assert.rejects(new PaymentLifecycle(adminDb,{}).requestRefund('student','release_payment','payout in progress'),{code:'failed-precondition'});
+  gateway.current.status='COMPLETED';
+  await api.reconcile('release_payment');await api.reconcile('release_payment');
+  assert.equal((await adminDb.doc('payments/release_payment').get()).data().payoutStatus,'completed');assert.equal((await adminDb.doc('payment_stats/summary').get()).data().coachPaidTotal,8800);assert.equal(gateway.posts,1);
+});
+test('payout: timeout retains a claim and subsequent requests never send a second POST',async()=>{
+  const {api,gateway,adminDb}=await payoutFixture();gateway.timeout=true;
+  await assert.rejects(api.request('release_payment'),/ambiguous/);
+  assert.equal((await adminDb.doc('payout_jobs/release_payment').get()).data().status,'verification_required');
+  await api.request('release_payment');assert.equal(gateway.posts,1);
+});
+test('payout: only provider-confirmed failure permits a new recorded attempt',async()=>{
+  const {api,gateway,adminDb}=await payoutFixture();await api.request('release_payment');
+  await assert.rejects(api.retry('release_payment'),{code:'failed-precondition'});assert.equal(gateway.posts,1);
+  const firstRef=gateway.current.refPayoutId;gateway.current.status='FAILED';
+  await api.retry('release_payment');assert.equal(gateway.posts,2);assert.notEqual(gateway.current.refPayoutId,firstRef);
+  assert.equal((await adminDb.doc('payout_jobs/release_payment/attempts/0').get()).data().status,'failed');
+});
+test('payout: mismatched provider amount cannot mark a payout completed',async()=>{
+  const {api,gateway,adminDb}=await payoutFixture();await api.request('release_payment');
+  gateway.current={...gateway.current,status:'COMPLETED',amount:{currency:'KRW',value:1}};
+  await assert.rejects(api.reconcile('release_payment'),{code:'data-loss'});
+  assert.equal((await adminDb.doc('payments/release_payment').get()).data().payoutStatus,'processing');
+});
+test('payout: commerce and seller/bank references remain private even for administrators',async()=>{
+  await payoutFixture();
+  for(const uid of ['student','coach','other','admin',null])for(const path of ['commerce_settings/active','payout_sellers/coach','payout_jobs/release_payment']){
+    await assertFails(getDoc(doc(db(uid),path)));await assertFails(setDoc(doc(db(uid),path),{forged:true}));
+  }
+  assert.equal((await call('getPayoutSeller','coach',{})).connected,true);
+  assert.equal((await call('getPayoutSeller','coach',{})).sellerId,undefined);
+  await assert.rejects(call('getPayoutSeller','student',{coachUid:'coach'}),{code:'permission-denied'});
+});
 test('public feedback: unrelated members can discover and play a published clip without private lesson metadata',async()=>{
   const published=await publicFeedback();
   const visible=(await getDoc(doc(db('other'),`public_feed_videos/${published.feedId}`))).data();
@@ -686,7 +853,7 @@ test('coupon privacy and immutable client state includes admin and participants'
 test('coupon applies once, keeps coach payout, supports removal, and locks at payment preparation', async () => {
   await seed('users/student/coupons/monthly_test',availableCoupon());
   await seed('lesson_requests/paid_lesson',{...lesson,price:50000,currency:'KRW'});
-  await seed('lesson_requests/second_paid',{...lesson,price:30000,currency:'KRW'});
+  await seed('lesson_requests/second_paid',{...lesson,price:30000,currency:'KRW',scheduledStartAt:new Date(Date.now()+86400000),scheduledEndAt:new Date(Date.now()+90000000)});
   await seed('users/student/coupons/old_coach',availableCoupon({earnedRole:'coach'}));
   await assert.rejects(call('applyLessonCoupon','student',{lessonId:'paid_lesson',couponId:'old_coach'}),{code:'failed-precondition'});
   await seed('users/coach/coupons/old_coach',availableCoupon({earnedRole:'coach'}));

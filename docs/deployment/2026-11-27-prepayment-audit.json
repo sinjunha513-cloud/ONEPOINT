@@ -1,0 +1,467 @@
+{
+  "dateKorea": "2026-11-27",
+  "verifiedAt": "2026-11-27T00:54:42.111Z",
+  "sourceRevision": "b92bfa2f93182c66c971eed8faa1a334d4323686",
+  "version": "1.2.0+5",
+  "scope": "기존 기능 전반의 재검증 및 결제 연결·Android/iOS 출시 준비 상태 점검",
+  "decision": "유료 출시 전 확인된 결함과 네이티브/결제 출시 차단 항목의 수정이 필요함.",
+  "validation": {
+    "flutterAnalyze": "passed",
+    "flutterTests": 199,
+    "functionsUnitTests": 32,
+    "securityWorkflowEmulatorTests": 70,
+    "webStartupPushWorkerTests": 9,
+    "totalBaselineTests": 310,
+    "functionsProductionDependencyVulnerabilities": 0,
+    "additionalReproductionChecks": {
+      "server": 4,
+      "widget": 1,
+      "uniqueConfirmedBehaviorDefects": 4,
+      "interpretation": "추가 진단은 관찰된 결함을 의도적으로 재현하는 검사이며 품질 검증을 통과했다는 뜻이 아님."
+    }
+  },
+  "live": {
+    "project": "onlyonepoint-lesson",
+    "verifiedAt": "2026-11-27T00:51:16.285Z",
+    "platformFunctions": {
+      "expected": 53,
+      "found": 53,
+      "allActive": true
+    },
+    "rules": [
+      {
+        "file": "firestore.rules",
+        "matchesLocal": true,
+        "sha256": "7b0f472e80780018b46f0b1b4f168a44c0edd47dce5409436de91a0a263f5a29"
+      },
+      {
+        "file": "storage.rules",
+        "matchesLocal": true,
+        "sha256": "6ffbb449a275945b7e1268e5a2a1b789c60cb9388bf2990b91b2fd1d65140ba0"
+      }
+    ],
+    "queryChecks": [
+      {
+        "group": "likes",
+        "field": "userId",
+        "indexReady": true,
+        "queryAccepted": true
+      },
+      {
+        "group": "messages",
+        "field": "senderId",
+        "indexReady": true,
+        "queryAccepted": true
+      },
+      {
+        "group": "feedback_videos",
+        "field": "uploaderUid",
+        "indexReady": true,
+        "queryAccepted": true
+      },
+      {
+        "group": "members",
+        "field": "targetUid",
+        "indexReady": true,
+        "queryAccepted": true
+      }
+    ],
+    "schedulers": [
+      {
+        "function": "expireLessonRequests",
+        "state": "ENABLED",
+        "schedule": "every 5 minutes",
+        "timeZone": "Asia/Seoul",
+        "lastAttemptTime": "2026-11-27T00:51:03.066978Z",
+        "lastStatusCode": 0
+      },
+      {
+        "function": "retryAccountCleanup",
+        "state": "ENABLED",
+        "schedule": "every 5 minutes",
+        "timeZone": "Asia/Seoul",
+        "lastAttemptTime": "2026-11-27T00:50:01.685649Z",
+        "lastStatusCode": 0
+      }
+    ],
+    "authenticationProbes": [
+      {
+        "name": "requestLesson",
+        "httpStatus": 401,
+        "error": "UNAUTHENTICATED"
+      },
+      {
+        "name": "completeLesson",
+        "httpStatus": 401,
+        "error": "UNAUTHENTICATED"
+      },
+      {
+        "name": "registerLessonFeedback",
+        "httpStatus": 401,
+        "error": "UNAUTHENTICATED"
+      },
+      {
+        "name": "getMediaPlayback",
+        "httpStatus": 401,
+        "error": "UNAUTHENTICATED"
+      },
+      {
+        "name": "requestAccountDeletion",
+        "httpStatus": 401,
+        "error": "UNAUTHENTICATED"
+      }
+    ],
+    "effectiveFlags": {
+      "videoUploadsEnabled": true,
+      "lessonTestModeEnabled": true,
+      "paymentTestEnabled": false
+    },
+    "paymentEndpointsPresent": [],
+    "lessonData": {
+      "sampled": 27,
+      "truncated": false,
+      "byStatus": {
+        "rejected": 10,
+        "cancelled": 4,
+        "accepted": 8,
+        "completed": 2,
+        "expired": 3
+      },
+      "active": 8,
+      "activeWithoutValidSchedule": 0,
+      "activeEnded": 8,
+      "activeWithQuotedPrice": 0,
+      "activeWithPaymentId": 0
+    },
+    "iosFirebaseApps": [
+      {
+        "bundleId": "com.example.myFirstApp",
+        "appId": "1:690579090089:ios:78a7bc63b5660e2aad97b8"
+      }
+    ]
+  },
+  "browser": {
+    "sites": [
+      {
+        "url": "https://onlyonepoint-lesson.web.app",
+        "allPublishedHashesMatch": true
+      },
+      {
+        "url": "https://onlyonepoint-lesson-v2.web.app",
+        "allPublishedHashesMatch": true
+      }
+    ],
+    "mobileDesktop": [
+      {
+        "device": "mobile",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "title": "ONEPOINT",
+        "url": "https://onlyonepoint-lesson.web.app/",
+        "appRendered": true,
+        "enterValidation": true,
+        "pageErrors": []
+      },
+      {
+        "device": "desktop",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "title": "ONEPOINT",
+        "url": "https://onlyonepoint-lesson.web.app/",
+        "appRendered": true,
+        "enterValidation": true,
+        "pageErrors": []
+      }
+    ],
+    "startup": [
+      {
+        "scenario": "normal",
+        "rendered": true,
+        "retryAvailable": false,
+        "errors": []
+      },
+      {
+        "scenario": "restricted-inapp",
+        "rendered": true,
+        "retryAvailable": false,
+        "errors": []
+      },
+      {
+        "scenario": "hanging-cache",
+        "rendered": true,
+        "retryAvailable": false,
+        "errors": []
+      },
+      {
+        "scenario": "blocked-bootstrap",
+        "rendered": false,
+        "retryAvailable": true,
+        "errors": []
+      }
+    ],
+    "physicalDeviceVerified": false
+  },
+  "positiveChecks": [
+    "운영 Functions 53개 ACTIVE, Firestore/Storage 규칙이 현재 소스와 일치함.",
+    "탈퇴 정리용 collection-group 인덱스 4개 READY 및 실제 읽기 질의 성공.",
+    "만료/탈퇴 자동 정리 작업 2개 ENABLED, 최근 실행 오류 코드 0.",
+    "중요 작업 5개가 비로그인 요청을 HTTP 401로 거부함.",
+    "현재 활성 레슨 8건 모두 유효한 시작·종료 시각이 있음. 완료를 기다리는 상태 자체는 결함으로 분류하지 않음.",
+    "Android/iOS 런처 아이콘은 기존 ONEPOINT 원본임을 이미지로 확인함.",
+    "월 20회·수강생 전용 10% 할인권·수령 후 30일·플랫폼 할인 부담 규칙은 기존 테스트에서 확인됨."
+  ],
+  "findings": [
+    {
+      "id": "AUDIT-01",
+      "priority": "P1",
+      "kind": "confirmed_defect",
+      "title": "유료 레슨의 완료 처리가 종료 시각·수강생 참여 확인 절차를 건너뜀",
+      "affected": "결제 활성화 이후의 유료 레슨 경로. 현재 해당 결제 Functions는 운영에 배포되지 않음.",
+      "references": [
+        {
+          "file": "functions/src/payment_lifecycle.ts",
+          "line": 233
+        },
+        {
+          "file": "lib/screens/lesson_requests_screen.dart",
+          "line": 740
+        },
+        {
+          "file": "functions/src/lesson_workflow.ts",
+          "line": 262
+        }
+      ],
+      "reproduction": "에뮬레이터에 내일 예정된 confirmed/paid 레슨과 booked 슬롯을 준비하고 승인 코치로 completePaidLesson을 호출함. PG 실결제 없이 서버 소유 fixture만 사용함.",
+      "observed": "미래 레슨이 completed가 되고 뱃지·레슨 수가 즉시 반영되며 payment.payoutStatus가 ready가 됨. completionReview/수강생 확인이 없고 슬롯과 현재 형식의 active_lesson_requests 문서가 남음. 반대로 현재 일반 완료 경로는 실제 결제 연결 레슨을 거절함.",
+      "expected": "확정된 종료 시각 이후 코치가 완료 확인을 요청하고 수강생 확인 또는 관리자 분쟁 해결을 거친 뒤 한 번만 보상·정산 준비·예약 자원 해제를 수행해야 함.",
+      "recommendation": "유료/무료 레슨의 공통 완료 상태 흐름을 통합하고 결제 확인·환불/정산 보류 조건을 추가한 뒤 기존 paid 완료 경로를 교체함."
+    },
+    {
+      "id": "AUDIT-02",
+      "priority": "P2",
+      "kind": "confirmed_defect",
+      "title": "유료 레슨 날짜 변경 버튼과 서버 허용 조건이 다름",
+      "affected": "paymentRequired, price 또는 paymentId가 있는 레슨. 현재 활성 운영 레슨 8건은 이 조건에 해당하지 않음.",
+      "references": [
+        {
+          "file": "lib/screens/lesson_requests_screen.dart",
+          "line": 382
+        },
+        {
+          "file": "lib/screens/lesson_requests_screen.dart",
+          "line": 722
+        },
+        {
+          "file": "functions/src/lesson_workflow.ts",
+          "line": 203
+        }
+      ],
+      "reproduction": "confirmed/paid 레슨과 사용 가능한 미래 슬롯을 준비하여 수강생으로 rescheduleLesson을 호출함.",
+      "observed": "화면은 confirmed 레슨에 날짜 변경을 제공하지만 서버 ordinary()가 결제/금액 필드를 이유로 failed-precondition을 반환함.",
+      "expected": "유료 레슨에도 결제·환불 상태를 보존하면서 양측 승인으로 변경하거나 지원 범위를 화면에서 정확히 안내해야 함.",
+      "recommendation": "결제 상태를 검증하는 공통 일정 변경 절차와 UI 조건을 일치시킴."
+    },
+    {
+      "id": "AUDIT-03",
+      "priority": "P2",
+      "kind": "confirmed_defect",
+      "title": "공개 피드 첫 페이지가 모두 차단 대상이면 다음 정상 영상을 찾지 못함",
+      "affected": "현재 배포된 공개 영상 피드",
+      "references": [
+        {
+          "file": "lib/screens/shortform_feed_screen.dart",
+          "line": 63
+        },
+        {
+          "file": "lib/screens/shortform_feed_screen.dart",
+          "line": 192
+        },
+        {
+          "file": "lib/screens/shortform_feed_screen.dart",
+          "line": 198
+        }
+      ],
+      "reproduction": "공개 영상 21개를 생성하고 최신 20개 작성자를 차단, 21번째는 정상 작성자로 둔 위젯 검사.",
+      "observed": "등록된 영상이 없다는 화면만 표시되고 PageView/다음 페이지 진입 경로가 없어 정상 21번째 영상도 표시되지 않음.",
+      "expected": "차단 대상 페이지를 건너뛰어 정상 영상을 표시하거나 추가 페이지를 불러올 수 있어야 함.",
+      "recommendation": "필터링 뒤 보이는 항목이 없을 때도 다음 커서를 안전하게 진행하도록 피드 로딩을 수정함."
+    },
+    {
+      "id": "AUDIT-04",
+      "priority": "P2",
+      "kind": "confirmed_defect",
+      "title": "영상 삭제와 회원탈퇴 정리가 겹치면 좋아요 집계가 이중 차감될 수 있음",
+      "affected": "현재 배포된 영상 삭제·회원탈퇴 처리의 경합 구간",
+      "references": [
+        {
+          "file": "functions/src/security_workflows.ts",
+          "line": 107
+        },
+        {
+          "file": "functions/src/account_lifecycle.ts",
+          "line": 65
+        },
+        {
+          "file": "functions/src/account_lifecycle.ts",
+          "line": 76
+        }
+      ],
+      "reproduction": "deleteVideo가 총 좋아요를 차감하고 영상 likes를 0으로 만든 뒤 하위 likes를 지우기 전의 도달 가능한 중간 상태를 준비. 해당 하위 좋아요 회원의 탈퇴 phase 5를 실행함.",
+      "observed": "이미 영상 몫이 제거된 작성자 총 좋아요 10이 9로 감소함. 다른 영상에서 받은 좋아요까지 줄어듦.",
+      "expected": "하위 좋아요 문서는 정리하되 이미 삭제 처리에서 정산한 좋아요를 다시 차감하지 않아야 함.",
+      "recommendation": "삭제 상태·정산 완료 상태를 함께 확인하여 삭제와 탈퇴 작업이 동일한 집계 규칙으로 한 번만 차감하도록 함."
+    },
+    {
+      "id": "AUDIT-05",
+      "priority": "P1",
+      "kind": "release_blocker",
+      "title": "Android 앱 빌드 환경과 출시 서명이 준비되지 않음",
+      "references": [
+        {
+          "file": "android/app/build.gradle.kts",
+          "line": 34
+        },
+        {
+          "file": "android/settings.gradle.kts",
+          "line": 21
+        },
+        {
+          "file": "android/gradle/wrapper/gradle-wrapper.properties",
+          "line": 5
+        }
+      ],
+      "observed": "flutter build apk --debug --no-pub가 실제 실패함. 첫 실패는 Android Studio jbr를 가리키는 유효하지 않은 Java 경로. flutter doctor는 Android cmdline-tools 누락을 보고함. 소스에는 Gradle 8.0/AGP 8.2.1 조합, 알림 플러그인의 desugaring 설정 누락, debug 서명을 사용하는 release 설정이 남아 있음.",
+      "verificationLimit": "Java 단계에서 실패하여 나머지 Gradle 문제를 실제 컴파일 단계까지 실행한 것은 아님. 호환성/플러그인 요구사항은 소스와 공식 문서로 별도 확인함.",
+      "officialReference": "https://developer.android.com/build/releases/agp-8-2-0-release-notes",
+      "recommendation": "유효한 JDK와 Android SDK 도구, 현재 Flutter/플러그인에 맞는 Gradle/AGP 및 desugaring을 구성하고 정식 업로드 서명으로 AAB를 빌드·실기기 검증함."
+    },
+    {
+      "id": "AUDIT-06",
+      "priority": "P1",
+      "kind": "release_blocker",
+      "title": "iOS Firebase 앱 ID·Bundle ID가 실제 등록 정보와 다름",
+      "references": [
+        {
+          "file": "lib/firebase_options.dart",
+          "line": 60
+        },
+        {
+          "file": "ios/Runner.xcodeproj/project.pbxproj",
+          "line": 386
+        },
+        {
+          "file": "ios/Runner/Info.plist",
+          "line": 1
+        }
+      ],
+      "observed": "Firebase 관리 API의 실제 등록 iOS 앱은 com.example.myFirstApp / 1:690579090089:ios:78a7bc63b5660e2aad97b8. Dart 옵션은 com.example.onepointLesson / 1:690579090089:ios:9e7ff1a92e1ef23d6a73ba. GoogleService-Info.plist, Google 로그인 URL 스킴, 사진 접근 설명 및 푸시 entitlement 준비도 필요함.",
+      "verificationLimit": "Windows 환경에서 iOS 빌드·서명·실기기 실행은 수행하지 않음. 네이티브 푸시 수신도 미검증.",
+      "recommendation": "출시용 앱 식별자와 Firebase/OAuth 설정을 일치시키고 권한 설명·서명·푸시를 구성한 뒤 macOS 빌드와 TestFlight 실기기 검증을 수행함."
+    },
+    {
+      "id": "AUDIT-07",
+      "priority": "P1",
+      "kind": "release_blocker",
+      "title": "운영 결제와 실제 코치 지급은 아직 구현·검증 전 단계",
+      "references": [
+        {
+          "file": "functions/src/config.ts",
+          "line": 20
+        },
+        {
+          "file": "functions/src/toss_gateway.ts",
+          "line": 35
+        },
+        {
+          "file": "functions/README.md",
+          "line": 98
+        }
+      ],
+      "observed": "현재 운영 서버에 결제 엔드포인트가 없으며 결제 활성화 플래그의 유효값은 false. 코드가 테스트 키만 허용하고 실제 코치 계좌 이체는 구현되어 있지 않음.",
+      "recommendation": "테스트 키 발급 후 승인·환불·쿠폰·웹훅·앱 복귀를 검증하고, 계약한 운영 결제·지급 구조를 구현함. AUDIT-01/02를 해결한 뒤 전환함."
+    },
+    {
+      "id": "AUDIT-08",
+      "priority": "P1",
+      "kind": "release_readiness",
+      "title": "운영자 연락처와 유료 서비스 정책의 확정이 필요함",
+      "references": [
+        {
+          "file": "lib/models/signup_consent.dart",
+          "line": 3
+        },
+        {
+          "file": "lib/models/signup_consent.dart",
+          "line": 31
+        },
+        {
+          "file": "lib/models/signup_consent.dart",
+          "line": 61
+        }
+      ],
+      "observed": "가입 동의 본문은 있으나 운영자 식별/연락처와 실제 권리 행사 채널이 빠져 있고, 결제·환불 조건은 결제 기능 도입 시 별도 안내한다고 되어 있음.",
+      "verificationLimit": "문구와 화면의 준비 상태를 검토한 것이며 법률 적합성 판단은 수행하지 않음.",
+      "recommendation": "운영자·고객지원 정보, 개인정보 처리 안내, 취소/환불/정산 기준과 공개 가능한 정책 URL을 확정하여 앱과 신청·심사 자료에 일관되게 반영함."
+    }
+  ],
+  "reproductionResults": [
+    {
+      "id": "PAID_COMPLETION",
+      "reproduced": true,
+      "futureSessionCompleted": true,
+      "studentConfirmationRequired": false,
+      "slotReleased": false
+    },
+    {
+      "id": "PAID_REVIEW_SPLIT",
+      "reproduced": true,
+      "unifiedReviewRejectsPaidLesson": true
+    },
+    {
+      "id": "WITHDRAW_DELETE_LIKES",
+      "reproduced": true,
+      "unrelatedLikesBefore": 10,
+      "unrelatedLikesAfter": 9
+    },
+    {
+      "id": "PAID_RESCHEDULE",
+      "reproduced": true,
+      "confirmedPaidRescheduleRejected": true
+    }
+  ],
+  "sourceSha256": {
+    "functions/src/payment_lifecycle.ts": "f9c3e5f1eaae6a160bd2e786537b266e4df3845cafd3eac799671299a70b571a",
+    "lib/screens/lesson_requests_screen.dart": "165af6e5cfd935d5f190b226d59a8fae9cf596e91074c44711e3e7c3660a181e",
+    "functions/src/lesson_workflow.ts": "7a06bbb04c38d3576d633a3d321fc14263147fe9ff07e5dc03f8e7ad12cffa79",
+    "lib/screens/shortform_feed_screen.dart": "cfc5dd119e0837e40fad152b155d71a50e6cba337d1c4143896e17fdcd2085b8",
+    "functions/src/security_workflows.ts": "03675eb9cbda90dab1525ff7e4034e7cc0cf820a9777d0b11cd434e234d577a1",
+    "functions/src/account_lifecycle.ts": "fed9caf73a5887129e3d1b985bb309b9e997540771fb93023ac827a621a83dc7",
+    "android/app/build.gradle.kts": "017d39197c6981976af350fbe16426c696fd15bf2dfe2ffda4e16eb68119b499",
+    "android/settings.gradle.kts": "67d2d772ea142eb3f35644d61d38c0c93b82cc6b93a7ac9f3ceb4b5628246c60",
+    "android/gradle/wrapper/gradle-wrapper.properties": "469f7e73762926d966f474d0e0f4390ad5df03e34d3387c77690a7addf6ff3a7",
+    "lib/firebase_options.dart": "5322f29bd8d8498b9eed6e579ca847c83679a41a4c4f52a7eb569e96e56e1ffb",
+    "ios/Runner.xcodeproj/project.pbxproj": "82a2b7204a137ae9ad4c8c56b009fb9a25369018be2655ed07bf79df6b3d0c28",
+    "ios/Runner/Info.plist": "05571a81a207bb134ccacfac7b07ee6576bb93e7e5bbb324c834480c1bbd0731",
+    "functions/src/config.ts": "f25611e919b435920b01f5a4b751b175a6e20d1bf0a06a3557cd20693d40edb6",
+    "functions/src/toss_gateway.ts": "89ca4f23567546904978aa4372bdfc950b750b0d7a2bdf7b2f21035f05c58e0d",
+    "functions/README.md": "39eb23749529765271358f29cb32c2682b48aead91832a4a52117c5a938198dc",
+    "lib/models/signup_consent.dart": "3fcdf55a967ee8b1481f053ecd61fe1322afd3485400d48aa00898ee6bad3069"
+  },
+  "safety": {
+    "productionDataMutated": false,
+    "deployedCodeChanged": false,
+    "realPaymentAttempted": false,
+    "androidBuildAutogeneratedTrackedChangesRestored": true,
+    "untrackedUserIconPreserved": true
+  },
+  "limits": [
+    "자동 테스트는 명시된 범위를 검증하며 모든 결함이 없음을 보장하지 않음.",
+    "실제 토스 테스트/운영 승인·은행 지급은 키·계약 전이라 실행하지 않음.",
+    "모바일 브라우저는 Chrome 에뮬레이션이며 실제 휴대폰의 영상 코덱·푸시·결제 후 복귀는 별도 검증이 필요함.",
+    "알려진 의존성 취약점 0건은 Functions 운영 의존성 npm audit 결과에 한함."
+  ]
+}

@@ -1,0 +1,27 @@
+name: iOS compile check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unsigned-ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the verified Flutter revision
+        shell: bash
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          git -C "$RUNNER_TEMP/flutter" checkout 6a19cca56475dbfba1478ee68d7bd0c2ef891da1
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter precache --ios
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Upload unsigned build for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: onepoint-ios-unsigned
+          path: build/ios/iphoneos/Runner.app
+          retention-days: 7
+          if-no-files-found: error

@@ -1,99 +1,41 @@
-# ONEPOINT payment server
+# ONEPOINT payment and payout server
 
-The full test-payment flow is implemented, including checkout UI, server
-approval/refund adapters, booking confirmation, completion and settlement
-readiness. Toss test keys have not been issued yet, so payment Functions are
-intentionally not deployed and live lesson requests remain non-payment lessons.
-No production payment or account transfer has been made. The separately deployed
-`scheduling` codebase does not use or require a PG secret. See
-[the current report](../docs/payment_full_report.md).
+Current release preparation: 2026-12-01. Live charging and bank transfers remain disabled. No real payment or transfer has been performed. Ordinary platform deployment uses platform_index and never needs a payment secret.
 
-## Build and unit tests
+## Verification
 
-Use Node.js 22 (the Firebase deployment runtime).
+Use Node.js 22. Run npm ci and npm test in functions. Run npm test in security-tests with Java 21 to exercise actual Firestore/Storage rules and workflow transactions against isolated demo emulators. No production users or lessons are test fixtures.
 
-```powershell
-cd functions
-npm ci
-npm test
-```
+Completion is a shared workflow for paid and unpaid lessons: a valid scheduled end must have passed; the coach requests confirmation; the student confirms or disputes. Confirmation awards once, frees booking resources, and marks a verified paid record ready for settlement. Pausing new charges does not stop refunds or reconciliation. Payment mode and key prefixes must match.
 
-The package-lock pins SDK versions. Unit tests cover callable authentication,
-amount validation, idempotency and PG adapter boundaries. The integration
-script also tests actual demo Auth/Firestore/Functions and Rules.
+## Payment setup after keys are issued
 
-## Optional local emulator preparation
+1. Obtain matching Toss test client and secret keys. Never put secrets in Dart, Firestore, Git, command arguments, or chat.
+2. Register TOSS_PAYMENT_SECRET_KEY through the Firebase CLI secure prompt: security-tests/node_modules/.bin/firebase.cmd functions:secrets:set TOSS_PAYMENT_SECRET_KEY --project onlyonepoint-lesson.
+3. Review tool/deploy-commerce.ps1 -Kind payments -Mode test -PlanOnly. This stages curated exports and performs no cloud mutation.
+4. Approve config/commerce-policy.json only after the owner decides the refund rules and payout cadence. Fill effectiveOn, mark status approved and approvalRequired false, regenerate public pages with node tool/generate-public-policies.mjs, and publish them before live activation.
+5. Deploy the test entry point with a matching public ClientKey. Deployment defaults to inactive. Activate only after verification and explicit operator setup; use -Activate only with the approved policy. The separate test feature flag stays off until the deployed test checkout has been verified.
+6. For live mode, complete the PG contract, supply live keys, and set private commerce_settings/active: matching policyVersion, policyApprovedAt (server timestamp), contractVerified true, paymentsEnabled true. The service requires all gates; public client flags alone cannot enable real charges. Payment acceptance records the policy version and amount server-side.
+7. Test approval, replay, transport timeout/reconciliation, cancellation, full/partial refund, student confirmation and coupon funding with the actual merchant test account before live use.
 
-Requires Java, Firebase CLI, Node.js 22. Run only against the demo project:
+The public feature flags are paymentTestEnabled and paymentLiveEnabled. The live flag is for live mode only. Keep both false during preparation, and keep lessonTestModeEnabled true for the currently authorized unpaid testing. Server parameters and private commerce settings are separate from these UI flags.
 
-```powershell
-cd functions
-Copy-Item -LiteralPath .env.example -Destination .env.local
-# In .env.local set PAYMENT_PREPARATION_ENABLED=true for demo testing only.
-npm run serve
-```
+Old TOSS_TEST_CLIENT_KEY / TOSS_TEST_SECRET_KEY names have been replaced before any key registration by TOSS_PAYMENT_CLIENT_KEY / TOSS_PAYMENT_SECRET_KEY. No existing real keys were migrated.
 
-Both Firebase Auth and Firestore emulator hosts, FUNCTIONS_EMULATOR=true, and
-a demo- GCLOUD_PROJECT are required. The preparation flag defaults to false.
-Do not change these checks to enable real writes before the next-stage review.
-Seed only demo data with a completed student, an approved coach, an accepted
-lesson, and a server-set positive integer price/currency=KRW. There is no
-automatic seed/migration and no fabricated default price.
+## Payout setup after a separate payout contract
 
-`preparePayment` accepts only `{lessonId}`. `getPaymentStatus` accepts only
-`{paymentId}`. Confirmation receives paymentId/paymentKey and uses the stored
-server amount. Refunds require an authorized coach/admin, a stable refundId,
-and verified PG success. Student cancellation requests are held for review.
+Toss payout v2 uses API individual keys (test_sk_ or live_sk_) and a 64-hex security key. Widget gsk keys cannot be used. Store TOSS_PAYOUT_SECRET_KEY and TOSS_PAYOUT_SECURITY_KEY in Secret Manager through separate secure CLI prompts. No bank account details are stored in the client or payout ledger.
 
-The Secret Manager name is `TOSS_TEST_SECRET_KEY`. Only test_sk_/test_gsk_ keys
-are accepted. Secrets are bound to the approval/refund/reconciliation functions,
-not sent to Flutter or Firestore. Demo uses an ignored local placeholder only.
+Register sellers through the contracted Toss merchant workflow/API, using the canonical refSellerId shown in the admin payment detail. Complete seller KYC there. The admin links a provider-verified seller ID to an active approved coach; this does not accept a caller-supplied bank account.
 
-## Optional one-command Windows emulator preview
+Review tool/deploy-commerce.ps1 -Kind payouts -Mode test -PlanOnly. Deploying the payout entry point defaults to disabled; it is intentionally not part of the normal platform deploy. Before activation, configure private commerce_settings/active with the approved policy version, contract verification, payoutsEnabled true and reviewed payoutHoldDays (integer 0?30). Reauthenticate the administrator within five minutes of payout actions.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/run_payment_preview.ps1
-```
+Payouts require student-confirmed completion, ended schedule, elapsed hold, no refund/dispute, approved seller and the server ledger amount. An ambiguous request is reconciled rather than posted again, even after idempotency expiry. Only a provider-verified failed attempt may receive a new recorded attempt; unknown outcomes never permit a blind retry. Provider COMPLETED is required for paid status and paid totals. Scheduled reconciliation never submits payouts automatically. Operators execute the agreed weekly cadence after review; the draft is seven days after confirmation and weekly review, not an active financial policy.
 
-Run the command from the workspace root (or use the full script path). It uses
-the portable Java runtime under .deployment-tools/java, builds the server and
-Flutter demo, seeds only demo accounts/lessons, and opens http://127.0.0.1:8097/.
-The emulator ports are
-9198 (Auth), 8280 (Firestore), 5101 (Functions), and 8097 (UI).
+Refunds are blocked while a transfer is processing or completed. External merchant-console refunds or post-payout adjustments require operator reconciliation. A provider timeout before a payout ID is known may require manual lookup and reconcileCoachPayout with that verified provider ID. No automatic assumption of failure is made.
 
-## Integration checks
+## Release limits
 
-```powershell
-$env:GCLOUD_PROJECT='demo-onepoint-payments'
-$env:FIRESTORE_EMULATOR_HOST='127.0.0.1:8280'
-$env:FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9198'
-node functions/scripts/test_demo.cjs
-```
+Real PG approval/refund, real payout, Apple signing/APNs, native social login and physical-device deep-link testing remain pending external setup. Static tests and emulators do not establish production merchant readiness. The public policies currently describe the prelaunch service truthfully; privacy retention/overseas processing details and business-registration disclosures must be finalized before paid launch.
 
-Live app requests are marked `paymentRequired: false` until an administrator
-explicitly enables `app_config/features.paymentTestEnabled` after deploying the
-payment codebase. Once enabled, acceptance/price is handled by the server and
-completion requires verified paid/confirmed state. Legacy unpriced requests
-retain their earlier completion path for compatibility.
-
-The real test adapter and v2 checkout/deep-link pages are implemented, but actual
-Toss verification and mobile-device testing are pending test-key registration.
-To enable the live test flow:
-
-1. Issue Toss Payments test client/secret keys. Never place the secret in Dart,
-   Firestore, source control, or chat.
-2. Create ignored `functions/.env.onlyonepoint-lesson` with
-   `PAYMENT_PREPARATION_ENABLED=true`, `PAYMENT_GATEWAY_MODE=toss-test`,
-   `TOSS_TEST_CLIENT_KEY=<test client key>`,
-   `CHECKOUT_BASE_URL=https://onlyonepoint-lesson.web.app`, and the reviewed
-   `PLATFORM_FEE_BPS` value (default 1200).
-3. Run
-   `firebase functions:secrets:set TOSS_TEST_SECRET_KEY --project onlyonepoint-lesson`
-   locally and paste only the Toss test secret into the CLI prompt.
-4. Deploy with
-   `firebase deploy --only functions:payments --project onlyonepoint-lesson`.
-5. In `app_config/features`, keep `videoUploadsEnabled: true` and set
-   `paymentTestEnabled: true` only after the deployed test flow has been checked.
-
-The demo gateway is hard-blocked outside emulators. Payout status stops at
-`ready`; actual coach account transfer is not implemented in this version.
+Official references: https://docs.tosspayments.com/guides/v2/payouts and https://docs.tosspayments.com/reference/additional.

@@ -21,17 +21,27 @@ class PaymentService {
 
   Future<Map<String, dynamic>> prepare(String lessonId) =>
       call('preparePayment', {'lessonId': lessonId});
+  Future<void> acceptTerms(String paymentId, String version) async {
+    await call('acceptPaymentTerms',
+        {'paymentId': paymentId, 'policyVersion': version});
+  }
+
   Future<Map<String, dynamic>> status(String paymentId) =>
       call('getPaymentStatus', {'paymentId': paymentId});
   Future<Map<String, dynamic>> list({String? cursor}) =>
       call('listPayments', {if (cursor != null) 'cursor': cursor});
   Future<Map<String, dynamic>> summary() => call('getPaymentSummary', {});
+  Future<Map<String, dynamic>> payoutReadiness() =>
+      call('getPayoutReadiness', {});
+  Future<Map<String, dynamic>> payoutSeller(String uid) =>
+      call('getPayoutSeller', {'coachUid': uid});
 
   Future<bool> isPaymentTestEnabled() async {
     if (paymentDemo) return true;
     final config =
         await _firestore.collection('app_config').doc('features').get();
-    return config.data()?['paymentTestEnabled'] == true;
+    return config.data()?['paymentTestEnabled'] == true ||
+        config.data()?['paymentLiveEnabled'] == true;
   }
 
   Future<Map<String, dynamic>> confirm(String paymentId, String paymentKey) =>
@@ -75,8 +85,10 @@ class PaymentService {
 
   Uri checkoutUrl(Map<String, dynamic> payment, {required bool mobile}) {
     final key = payment['clientKey'] as String? ?? '';
-    if (!key.startsWith('test_ck_') && !key.startsWith('test_gck_')) {
-      throw StateError('토스 테스트 Client Key 등록이 필요합니다.');
+    final live = payment['mode'] == 'live';
+    if (!RegExp(live ? r'^live_(?:ck|gck)_' : r'^test_(?:ck|gck)_')
+        .hasMatch(key)) {
+      throw StateError('결제 환경과 결제창 설정이 일치하지 않습니다. 고객지원으로 문의해 주세요.');
     }
     final configured = payment['checkoutBaseUrl'] as String? ?? '';
     final base = configured.isEmpty ? Uri.base.origin : configured;
@@ -89,6 +101,7 @@ class PaymentService {
       'orderId': payment['providerOrderId'] as String,
       'amount': '${payment['amount']}',
       'clientKey': key,
+      'mode': live ? 'live' : 'test',
       'customerKey': payment['customerKey'] as String,
       if (mobile) 'mobile': '1',
     });
@@ -99,7 +112,7 @@ String paymentError(Object error) {
   if (error is FirebaseFunctionsException) {
     final message = error.message ?? '';
     if (error.code == 'not-found' || error.code == 'unimplemented') {
-      return '결제 테스트 연동 전입니다. 토스페이먼츠 테스트 상점 키를 등록한 뒤 결제 서버를 배포해야 합니다.';
+      return '결제 서비스가 준비 중입니다. 필요한 경우 고객지원으로 문의해 주세요.';
     }
     if (error.code == 'unavailable' || error.code == 'deadline-exceeded') {
       return '결제 상태를 확인하지 못했습니다. 중복 결제하지 말고 내역에서 다시 확인해 주세요.';
@@ -111,7 +124,7 @@ String paymentError(Object error) {
     return switch (error.code) {
       'internal' ||
       'unknown' =>
-        '결제 서버를 사용할 수 없습니다. 토스 테스트 키와 Functions 배포 상태를 확인해 주세요.',
+        '결제 상태를 확인하지 못했습니다. 잠시 후 내역을 다시 확인하거나 고객지원으로 문의해 주세요.',
       'unauthenticated' => '로그인한 뒤 다시 시도해 주세요.',
       'permission-denied' => '이 결제 또는 레슨을 처리할 권한이 없습니다.',
       'failed-precondition' => '레슨 수락·금액·결제 상태를 먼저 확인해 주세요.',

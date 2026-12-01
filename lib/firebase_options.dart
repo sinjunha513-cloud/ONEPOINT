@@ -49,8 +49,8 @@ class DefaultFirebaseOptions {
 
   // 💡 안드로이드 환경 설정
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyCdGIWi3I-sDwjY26YygH2bJvAWFxEHcPA',
-    appId: '1:690579090089:android:4e4ef61019d146ee6a73ba',
+    apiKey: 'AIzaSyC65N57i-BUK_AnuwCPY7NumKzzD2O34lA',
+    appId: '1:690579090089:android:ff8674948e48faa2ad97b8',
     messagingSenderId: '690579090089',
     projectId: 'onlyonepoint-lesson',
     storageBucket: 'onlyonepoint-lesson.firebasestorage.app',
@@ -58,11 +58,13 @@ class DefaultFirebaseOptions {
 
   // 💡 iOS 환경 설정
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyCdGIWi3I-sDwjY26YygH2bJvAWFxEHcPA',
-    appId: '1:690579090089:ios:9e7ff1a92e1ef23d6a73ba',
+    apiKey: 'AIzaSyA248bqcSe61P3f_7YHY41kYKGQ_-v2VWY',
+    appId: '1:690579090089:ios:45df2a043c5997bead97b8',
     messagingSenderId: '690579090089',
     projectId: 'onlyonepoint-lesson',
     storageBucket: 'onlyonepoint-lesson.firebasestorage.app',
-    iosBundleId: 'com.example.onepointLesson',
+    iosClientId:
+        '690579090089-tut7hirggevdjolq0tefi94l1l35qs0t.apps.googleusercontent.com',
+    iosBundleId: 'com.seoandjunny.onepoint',
   );
 }

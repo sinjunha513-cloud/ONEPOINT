@@ -196,23 +196,16 @@ class _LessonRequestsScreenState extends State<LessonRequestsScreen> {
         ),
       );
       if (review == null || !mounted) return;
-      if (paidLesson) {
-        await _payments.complete(
-            requestId, review.score, review.feedback, review.signatureMove);
-      } else {
-        await _service.completeLesson(
-          requestId: requestId,
-          reviewScore: review.score,
-          feedback: review.feedback,
-          signatureMove: review.signatureMove,
-        );
-      }
+      await _service.completeLesson(
+        requestId: requestId,
+        reviewScore: review.score,
+        feedback: review.feedback,
+        signatureMove: review.signatureMove,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(paidLesson
-                ? '레슨 완료를 처리했습니다.'
-                : '수강생에게 참여 확인을 요청했습니다. 확인 후 뱃지와 EXP가 반영됩니다.')),
+        const SnackBar(
+            content: Text('수강생에게 참여 확인을 요청했습니다. 확인 후 뱃지와 EXP가 반영됩니다.')),
       );
     }, paymentAction: paidLesson);
   }
@@ -744,16 +737,12 @@ class _LessonRequestsScreenState extends State<LessonRequestsScreen> {
                         .contains(data['completionReview']?['status']) &&
                     data['scheduleProposal']?['status'] != 'pending')
                   FilledButton(
-                    onPressed: busy || (status != 'confirmed' && !hasEnded)
+                    onPressed: busy || !hasEnded
                         ? null
                         : () => _completeLesson(
                             lesson.id, studentName, signatureMove,
                             paidLesson: status == 'confirmed'),
-                    child: Text(unpaidTest
-                        ? '결제 없이 완료·평가'
-                        : status == 'confirmed'
-                            ? '레슨 완료 및 평가'
-                            : '완료 확인 요청'),
+                    child: Text(unpaidTest ? '결제 없이 완료·평가' : '완료 확인 요청'),
                   ),
                 if (canChat)
                   TextButton.icon(

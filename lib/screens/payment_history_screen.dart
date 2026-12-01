@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../config/payment_environment.dart';
 import '../services/payment_service.dart';
+import '../widgets/payout_controls.dart';
 
 String paymentLabel(dynamic value) => switch (value) {
       'pending' => '결제 대기',
@@ -15,6 +16,7 @@ String paymentLabel(dynamic value) => switch (value) {
 String payoutLabel(dynamic value) => switch (value) {
       'pending' => '레슨 완료 대기',
       'ready' => '정산 가능',
+      'processing' => '지급 확인 중',
       'completed' => '지급 완료',
       'held' => '정산 보류',
       'cancelled' => '정산 취소',
@@ -152,8 +154,10 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                                   won(_summary!['completedAmount'])),
                               _row('플랫폼 수수료 합계',
                                   won(_summary!['platformFeeTotal'])),
-                              _row('코치 정산 예정액',
+                              _row('코치 정산 대상 누적액',
                                   won(_summary!['coachReadyTotal'])),
+                              _row('코치 지급 완료 누적액',
+                                  won(_summary!['coachPaidTotal'])),
                             ]))),
               if (_error != null)
                 Padding(
@@ -215,12 +219,12 @@ class _PaymentSetupCard extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               const Text(
-                '결제 테스트 연동 준비 중',
+                '결제 서비스 준비 중',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 10),
               const Text(
-                '현재는 토스페이먼츠 테스트 상점 키가 등록되지 않아 실제 결제와 결제 내역 조회를 실행하지 않습니다. 기존 레슨은 결제 없는 흐름으로 안전하게 처리됩니다.',
+                '결제 서비스가 준비 중입니다. 현재는 결제 없이 레슨을 진행하고, 종료 시각 이후 완료 확인과 평가를 이용할 수 있습니다.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white70, height: 1.5),
               ),
@@ -234,7 +238,7 @@ class _PaymentSetupCard extends StatelessWidget {
                   border: Border.all(color: const Color(0xFF334155)),
                 ),
                 child: const Text(
-                  '테스트 Client Key · Secret Key 등록 → 결제 Functions 배포 → 관리자 테스트 기능 활성화 순서로 연결됩니다.',
+                  '결제 서비스가 제공되면 이용 금액과 취소·환불 조건을 미리 안내드리겠습니다.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFFBAE6FD)),
                 ),
@@ -274,65 +278,6 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
   bool _busy = false;
   String? _error;
   String? _refundId;
-  Future<void> _completeByAdmin() async {
-    final signature =
-        TextEditingController(text: _data['signatureMove'] as String? ?? '');
-    double? score;
-    bool attended = false;
-    final approved = await showDialog<bool>(
-        context: context,
-        builder: (context) => StatefulBuilder(
-            builder: (context, change) => AlertDialog(
-                  backgroundColor: const Color(0xFF1A1C29),
-                  titleTextStyle: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold),
-                  title: const Text('레슨 완료 확인'),
-                  content: Column(mainAxisSize: MainAxisSize.min, children: [
-                    DropdownButtonFormField<double>(
-                        decoration: const InputDecoration(labelText: '수강생 평가'),
-                        items: [
-                          for (var i = 1; i <= 5; i++)
-                            DropdownMenuItem(
-                                value: i.toDouble(), child: Text('$i점'))
-                        ],
-                        onChanged: (value) => change(() => score = value)),
-                    TextField(
-                        controller: signature,
-                        readOnly: true,
-                        decoration: const InputDecoration(
-                            labelText: '코치가 등록한 시그니처 뱃지',
-                            suffixIcon: Icon(Icons.lock_outline_rounded))),
-                    CheckboxListTile(
-                        value: attended,
-                        title: const Text('실제 레슨 참여를 확인했습니다.'),
-                        onChanged: (value) =>
-                            change(() => attended = value ?? false)),
-                    const Text(
-                        '완료 후 코치 정산 예정액이 정산 가능 상태가 됩니다. 실제 계좌 지급은 하지 않습니다.'),
-                  ]),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('닫기')),
-                    FilledButton(
-                        onPressed: attended &&
-                                score != null &&
-                                signature.text.trim().isNotEmpty
-                            ? () => Navigator.pop(context, true)
-                            : null,
-                        child: const Text('완료 확인'))
-                  ],
-                )));
-    final move = signature.text.trim();
-    signature.dispose();
-    if (approved == true && mounted) {
-      await _run(() => widget.service
-          .complete(_data['lessonId'] as String, score!, '', move));
-    }
-  }
-
   Future<void> _run(Future<void> Function() task) async {
     if (_busy) return;
     setState(() {
@@ -421,7 +366,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
   Widget build(BuildContext context) {
     final refundable =
         ['paid', 'partial_refunded'].contains(_data['paymentStatus']) &&
-            _data['payoutStatus'] != 'completed';
+            !['completed', 'processing'].contains(_data['payoutStatus']);
     return Scaffold(
       appBar: AppBar(title: const Text('결제 상세정보'), actions: [
         IconButton(
@@ -478,6 +423,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                               won(_data['netCoachAmount'] ??
                                   _data['coachAmount'])),
                           _row('정산 상태', payoutLabel(_data['payoutStatus'])),
+                          _row('지급일', _date(_data['payoutPaidAt'])),
                           _row('결제 방법', '${_data['paymentMethod'] ?? '미결제'}'),
                           _row('결제일', _date(_data['paidAt'])),
                           _row('환불일', _date(_data['refundedAt'])),
@@ -486,6 +432,11 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                             _row('PG 주문번호',
                                 '${_data['providerOrderId'] ?? '-'}'),
                         ]))),
+                if (widget.adminMode && !paymentDemo)
+                  PayoutControls(
+                      payment: _data,
+                      service: widget.service,
+                      onChanged: () => _run(() async {})),
                 if (_data['refundStatus'] == 'requested')
                   const Padding(
                       padding: EdgeInsets.all(16),
@@ -498,12 +449,6 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
                 if (_busy)
                   const Center(child: CircularProgressIndicator())
                 else ...[
-                  if (widget.adminMode &&
-                      _data['lessonStatus'] == 'confirmed' &&
-                      _data['payoutStatus'] != 'held')
-                    OutlinedButton(
-                        onPressed: _completeByAdmin,
-                        child: const Text('관리자 레슨 완료 확인')),
                   if (refundable &&
                       ((!widget.adminMode && !widget.coachMode) ||
                           _data['lessonStatus'] == 'confirmed'))

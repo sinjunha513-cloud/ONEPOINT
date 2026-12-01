@@ -12,7 +12,12 @@
           "package_name": "com.example.my_first_app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "690579090089-e5da8mo3v0s5u0ss9n4i0ad2rgdek9jo.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyC65N57i-BUK_AnuwCPY7NumKzzD2O34lA"
@@ -20,7 +25,63 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "690579090089-e5da8mo3v0s5u0ss9n4i0ad2rgdek9jo.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "690579090089-dp1rs2evlp0knv6o6bflep501n4le17t.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.myFirstApp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:690579090089:android:ff8674948e48faa2ad97b8",
+        "android_client_info": {
+          "package_name": "com.seoandjunny.onepoint"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "690579090089-dmo99qj5vr7cua10cish5le8bmfq4rj6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.seoandjunny.onepoint",
+            "certificate_hash": "6a92f94a532484cef2d3fdb40f6afab471b8bde8"
+          }
+        },
+        {
+          "client_id": "690579090089-e5da8mo3v0s5u0ss9n4i0ad2rgdek9jo.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC65N57i-BUK_AnuwCPY7NumKzzD2O34lA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "690579090089-e5da8mo3v0s5u0ss9n4i0ad2rgdek9jo.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "690579090089-dp1rs2evlp0knv6o6bflep501n4le17t.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.myFirstApp"
+              }
+            }
+          ]
         }
       }
     }

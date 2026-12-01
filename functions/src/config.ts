@@ -4,10 +4,11 @@ import {HttpsError} from "firebase-functions/v2/https";
 export const preparationEnabled = defineBoolean("PAYMENT_PREPARATION_ENABLED", {default: false});
 export {platformFeeBps} from "./fee_policy";
 export const paymentGatewayMode = defineString("PAYMENT_GATEWAY_MODE", {default: "toss-test"});
-export const tossTestClientKey = defineString("TOSS_TEST_CLIENT_KEY", {default: ""});
+export const tossTestClientKey = defineString("TOSS_PAYMENT_CLIENT_KEY", {default: ""});
+export const livePaymentsEnabled = defineBoolean('LIVE_PAYMENTS_ENABLED',{default:false});
 export const checkoutBaseUrl = defineString("CHECKOUT_BASE_URL", {default: ""});
 // The value is supplied only through Secret Manager when the payment codebase is deployed.
-export const tossTestSecretKey = defineSecret("TOSS_TEST_SECRET_KEY");
+export const tossTestSecretKey = defineSecret("TOSS_PAYMENT_SECRET_KEY");
 
 export function assertLocalPreparation(enabled: boolean, env: NodeJS.ProcessEnv = process.env): void {
   if (!enabled || env.FUNCTIONS_EMULATOR !== "true" || !env.FIRESTORE_EMULATOR_HOST ||

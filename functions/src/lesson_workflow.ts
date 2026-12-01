@@ -4,6 +4,7 @@ import {onSchedule} from "firebase-functions/v2/scheduler";
 import {documentId, signatureBadgeId} from "./domain";
 import {supportedSports} from "./models";
 import {assertNotBlocked} from "./platform_access";
+import {lessonPayment,LessonPayment} from './lesson_payments';
 
 const options = {region: "asia-northeast3", maxInstances: 2, timeoutSeconds: 120};
 const db = () => getFirestore();
@@ -53,7 +54,7 @@ function overlaps(a: number, b: number, c: number, d: number) { return a < d && 
 
 // A shared per-member document serializes reservations across different coaches,
 // slots and account roles, including queries which initially return no lessons.
-async function calendars(tx: Transaction, uids: string[]) {
+export async function calendars(tx: Transaction, uids: string[]) {
   const refs = [...new Set(uids)].sort().map(uid => db().collection("lesson_calendar_locks").doc(uid));
   await tx.getAll(...refs);
   const lessons = new Map<string, DocumentData>();
@@ -71,7 +72,7 @@ function checkRange(calendar: Awaited<ReturnType<typeof calendars>>, start: numb
     if (p?.status === "pending" && millis(p.expiresAt) > Date.now() && overlaps(start, end, millis(p.startAt), millis(p.endAt))) throw new HttpsError("already-exists", "승인 대기 중인 변경 일정과 시간이 겹칩니다.");
   }
 }
-async function resources(tx: Transaction, id: string, data: DocumentData) {
+export async function resources(tx: Transaction, id: string, data: DocumentData) {
   const slotIds = [...new Set([data.slotId, data.scheduleProposal?.slotId].filter(v => typeof v === "string"))] as string[];
   const slots: {ref: FirebaseFirestore.DocumentReference; data: DocumentData | undefined}[] = [];
   for (const slot of slotIds) {
@@ -98,8 +99,9 @@ function audit(tx: Transaction, id: string, action: string, uid: string, extra: 
 export async function expireLesson(id: string) {
   await db().runTransaction(async tx => {
     const ref = db().collection("lesson_requests").doc(id), data = (await tx.get(ref)).data();
-    if (!data || !activeStates.includes(data.status) || data.paymentRequired === true || Object.hasOwn(data, "price") || data.paymentId) return;
-    const due = data.status === "pending" && requestDeadline(data) > 0 && requestDeadline(data) <= Date.now();
+    if (!data || !activeStates.includes(data.status)) return;
+    const paid=data.paymentRequired===true||Object.hasOwn(data,'price')||data.paymentId;
+    const due = !paid && data.status === "pending" && requestDeadline(data) > 0 && requestDeadline(data) <= Date.now();
     const proposalDue = data.scheduleProposal?.status === "pending" && millis(data.scheduleProposal.expiresAt) <= Date.now();
     if (!due && !proposalDue) return;
     const calendar = await calendars(tx, [data.studentUid, data.instructorUid]);
@@ -117,7 +119,7 @@ export async function expireLesson(id: string) {
   });
 }
 export const expireLessonRequests = onSchedule({...options, schedule: "every 5 minutes", timeZone: "Asia/Seoul"}, async () => {
-  for (const status of ["pending", "accepted"]) {
+  for (const status of ["pending", "accepted", "confirmed"]) {
     let cursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
     while (true) {
       let query = db().collection("lesson_requests").where("status", "==", status).orderBy(FieldPath.documentId()).limit(200);
@@ -166,15 +168,19 @@ async function createRequest(r: CallableRequest, withSlot: boolean) {
 export const requestLesson = onCall(options, r => createRequest(r, false));
 export const requestLessonWithSlot = onCall(options, r => createRequest(r, true));
 
-async function changeStatus(r: CallableRequest, status: "accepted" | "rejected" | "cancelled") {
+async function changeStatus(r: CallableRequest, status: "accepted" | "rejected" | "cancelled",price?:number) {
   const data = input(r, ["lessonId", "reason"]), id = documentId(data.lessonId, "lessonId"), uid = r.auth!.uid;
   await expireLesson(id);
   return db().runTransaction(async tx => {
     const ref = db().collection("lesson_requests").doc(id), lesson = (await tx.get(ref)).data();
-    participant(lesson, uid); await member(tx, uid); ordinary(lesson);
+    participant(lesson, uid); await member(tx, uid);
+    if(price===undefined)ordinary(lesson);else await lessonPayment(tx,id,lesson,'schedule');
     if (status !== "cancelled" && lesson.instructorUid !== uid) throw new HttpsError("permission-denied", "담당 코치만 수락·거절할 수 있습니다.");
     if (status !== "cancelled") await coach(tx, uid);
-    if (lesson.status === status) return {lessonId: id, status};
+    if (lesson.status === status) {
+      if(price!==undefined&&lesson.price!==price)throw new HttpsError('failed-precondition','확정된 레슨 금액은 변경할 수 없습니다.');
+      return {lessonId: id, status};
+    }
     if (status === "cancelled") {
       if (!["pending", "accepted"].includes(lesson.status)) throw new HttpsError("failed-precondition", "현재 취소할 수 없는 레슨입니다.");
       if (lesson.status === "accepted" && millis(lesson.scheduledStartAt) && millis(lesson.scheduledStartAt) <= Date.now()) throw new HttpsError("failed-precondition", "수업 시작 후에는 완료 확인 또는 이의 제기를 이용해 주세요.");
@@ -191,7 +197,7 @@ async function changeStatus(r: CallableRequest, status: "accepted" | "rejected" 
       if (!room?.exists) tx.create(roomRef, {participantIds: [lesson.studentUid, lesson.instructorUid].sort(), studentUid: lesson.studentUid,
         studentName: lesson.studentName, coachUid: lesson.instructorUid, coachName: lesson.instructorName});
     } else held.release();
-    tx.update(ref, {status, updatedAt: stamp(), ...(status === "cancelled" ? {cancelledAt: stamp(), cancelledBy: uid, cancellationReason: note} : {})});
+    tx.update(ref, {status, updatedAt: stamp(), ...(price!==undefined?{price,currency:'KRW',paymentRequired:true}:{}), ...(status === "cancelled" ? {cancelledAt: stamp(), cancelledBy: uid, cancellationReason: note} : {})});
     audit(tx, id, status, uid, {reason: note}); calendar.write();
     return {lessonId: id, status};
   });
@@ -199,14 +205,18 @@ async function changeStatus(r: CallableRequest, status: "accepted" | "rejected" 
 export const acceptLesson = onCall(options, r => changeStatus(r, "accepted"));
 export const rejectLesson = onCall(options, r => changeStatus(r, "rejected"));
 export const cancelLesson = onCall(options, r => changeStatus(r, "cancelled"));
+export async function acceptPricedLesson(uid:string,lessonId:string,price:number){
+  if(!Number.isSafeInteger(price)||price<100||price>10000000)throw new HttpsError('invalid-argument','레슨 금액은 100원~1,000만원 사이의 정수로 입력해 주세요.');
+  return changeStatus({auth:{uid},data:{lessonId}} as CallableRequest,'accepted',price);
+}
 
 export const rescheduleLesson = onCall(options, async r => {
   const data = input(r, ["lessonId", "slotId"]), uid = r.auth!.uid, id = documentId(data.lessonId, "lessonId"), slotId = documentId(data.slotId, "slotId");
   await expireLesson(id);
   return db().runTransaction(async tx => {
     const ref = db().collection("lesson_requests").doc(id), lesson = (await tx.get(ref)).data();
-    participant(lesson, uid); await member(tx, uid); ordinary(lesson); await coach(tx, lesson.instructorUid);
-    if (!["pending", "accepted"].includes(lesson.status) || !live(lesson) || lesson.completionReview?.status === "pending") throw new HttpsError("failed-precondition", "현재 일정을 변경할 수 없습니다.");
+    participant(lesson, uid); await member(tx, uid); await lessonPayment(tx,id,lesson,'schedule'); await coach(tx, lesson.instructorUid);
+    if (!["pending", "accepted", "confirmed"].includes(lesson.status) || !live(lesson) || lesson.completionReview?.status === "pending") throw new HttpsError("failed-precondition", "현재 일정을 변경할 수 없습니다.");
     if (lesson.scheduleProposal?.status === "pending") throw new HttpsError("already-exists", "기존 변경 요청을 먼저 처리하거나 철회해 주세요.");
     if (lesson.slotId === slotId) throw new HttpsError("invalid-argument", "현재와 다른 시간을 선택해 주세요.");
     const nextRef = db().collection("instructors").doc(lesson.instructorUid).collection("availability").doc(slotId), next = (await tx.get(nextRef)).data();
@@ -227,9 +237,9 @@ export const respondScheduleChange = onCall(options, async r => {
   await expireLesson(id);
   return db().runTransaction(async tx => {
     const ref = db().collection("lesson_requests").doc(id), lesson = (await tx.get(ref)).data();
-    participant(lesson, uid); const actor = await member(tx, uid); ordinary(lesson);
+    participant(lesson, uid); const actor = await member(tx, uid); const payment=await lessonPayment(tx,id,lesson,'schedule');
     const proposal = lesson.scheduleProposal;
-    if (!proposal || proposal.status !== "pending" || millis(proposal.expiresAt) <= Date.now() || !live(lesson) || !["pending", "accepted"].includes(lesson.status)) throw new HttpsError("failed-precondition", "대기 중인 변경 요청이 없습니다.");
+    if (!proposal || proposal.status !== "pending" || millis(proposal.expiresAt) <= Date.now() || !live(lesson) || !["pending", "accepted", "confirmed"].includes(lesson.status)) throw new HttpsError("failed-precondition", "대기 중인 변경 요청이 없습니다.");
     if ((data.decision === "withdraw") !== (proposal.requestedBy === uid)) throw new HttpsError("permission-denied", "변경 요청의 상대방만 승인·거절할 수 있습니다.");
     sameRevision(data.revision, proposal.revision);
     const calendar = await calendars(tx, [lesson.studentUid, lesson.instructorUid]), held = await resources(tx, id, lesson);
@@ -241,6 +251,7 @@ export const respondScheduleChange = onCall(options, async r => {
       checkRange(calendar, millis(proposal.startAt), millis(proposal.endAt), id);
       if (lesson.slotId) held.release(lesson.slotId);
       tx.update(next.ref, {status: "booked", holdExpiresAt: FieldValue.delete(), updatedAt: stamp()});
+      if(payment&&lesson.completionReview?.status==='disputed')tx.update(payment.ref,{payoutStatus:'pending',updatedAt:stamp()});
       tx.update(ref, {slotId: proposal.slotId, scheduledStartAt: proposal.startAt, scheduledEndAt: proposal.endAt,
         scheduleRevision: FieldValue.increment(1), completionReview: FieldValue.delete(),
         ...(lesson.status === "pending" ? {expiresAt: Timestamp.fromMillis(Math.min(requestDeadline(lesson) || Date.now() + day, millis(proposal.startAt)))} : {})});
@@ -260,25 +271,25 @@ function ended(lesson: DocumentData) {
 // Test completion never invents payment/settlement state. Only an operator
 // feature flag can permit an unpaid quote through the ordinary review flow.
 async function completionMode(tx: Transaction, id: string, lesson: DocumentData) {
+  const payment=await lessonPayment(tx,id,lesson,'complete');
+  if(payment)return {payment,testWithoutPayment:false};
   const config=(await tx.get(db().doc('app_config/features'))).data();
-  if(config?.lessonTestModeEnabled!==true){ordinary(lesson);return false;}
-  if(lesson.paymentId || (lesson.paymentStatus!=null && !['pending','unpaid'].includes(lesson.paymentStatus))) {
+  if(config?.lessonTestModeEnabled!==true){ordinary(lesson);return {payment:null,testWithoutPayment:false};}
+  if(lesson.paymentStatus!=null && !['pending','unpaid'].includes(lesson.paymentStatus)) {
     throw new HttpsError('failed-precondition','결제 기록이 연결된 레슨은 기존 결제 절차를 이용해 주세요.');
   }
-  const payments=await tx.get(db().collection('payments').where('lessonId','==',id).limit(1));
-  if(!payments.empty)throw new HttpsError('failed-precondition','결제 기록이 연결된 레슨은 기존 결제 절차를 이용해 주세요.');
-  return true;
+  return {payment:null,testWithoutPayment:true};
 }
-export const completeLesson = onCall(options, async r => {
-  const data = input(r, ["lessonId", "reviewScore", "feedback", "signatureMove"]), uid = r.auth!.uid, id = documentId(data.lessonId, "lessonId");
+export async function requestLessonCompletion(uid:string,data:Record<string,unknown>) {
+  const id = documentId(data.lessonId, "lessonId");
   if (typeof data.reviewScore !== "number" || !Number.isFinite(data.reviewScore) || data.reviewScore < 1 || data.reviewScore > 5 || typeof data.feedback !== "string" || data.feedback.length > 1000) throw new HttpsError("invalid-argument", "평가와 피드백을 확인해 주세요.");
   return db().runTransaction(async tx => {
     const ref = db().collection("lesson_requests").doc(id), lesson = (await tx.get(ref)).data();
     if (!lesson || lesson.instructorUid !== uid) throw new HttpsError("permission-denied", "담당 코치만 완료 확인을 요청할 수 있습니다.");
     const profile = await coach(tx, uid); await member(tx, lesson.studentUid);
     if (lesson.status === "completed") return {lessonId: id, status: "completed"};
-    const testWithoutPayment=await completionMode(tx,id,lesson);
-    if (lesson.status !== "accepted") throw new HttpsError("failed-precondition", "수락한 레슨만 완료 확인을 요청할 수 있습니다.");
+    const {payment,testWithoutPayment}=await completionMode(tx,id,lesson);
+    if (lesson.status !== (payment?'confirmed':'accepted')) throw new HttpsError("failed-precondition", "수락·확정된 레슨만 완료 확인을 요청할 수 있습니다.");
     ended(lesson);
     if (lesson.completionReview?.status === "disputed") throw new HttpsError("failed-precondition", "이의 제기 검토 또는 합의된 일정 변경 후 다시 요청해 주세요.");
     if (lesson.completionReview?.status === "pending") return {lessonId: id, status: "pending"};
@@ -295,8 +306,12 @@ export const completeLesson = onCall(options, async r => {
     audit(tx, id, "completion_requested", uid, {revision,...(testWithoutPayment?{testWithoutPayment:true}:{})});
     return {lessonId: id, status: "pending"};
   });
+}
+export const completeLesson = onCall(options, r => {
+  const data=input(r,['lessonId','reviewScore','feedback','signatureMove']);
+  return requestLessonCompletion(r.auth!.uid,data);
 });
-async function finalize(tx: Transaction, id: string, lesson: DocumentData, actorUid: string, adminReason?: string) {
+async function finalize(tx: Transaction, id: string, lesson: DocumentData, actorUid: string, payment:LessonPayment|null, adminReason?: string) {
   const review = lesson.completionReview;
   if (review?.requestedBy !== lesson.instructorUid || !review.attendanceBadge || typeof review.reviewScore !== "number") throw new HttpsError("failed-precondition", "코치의 완료 확인 요청이 필요합니다.");
   const student = await member(tx, lesson.studentUid), held = await resources(tx, id, lesson), calendar = await calendars(tx, [lesson.studentUid, lesson.instructorUid]);
@@ -304,6 +319,11 @@ async function finalize(tx: Transaction, id: string, lesson: DocumentData, actor
   tx.update(db().collection("lesson_requests").doc(id), {status: "completed", completedAt: stamp(), updatedAt: stamp(), reviewScore: review.reviewScore, reviewFeedback: review.feedback,
     attendanceBadge: {...review.attendanceBadge, awardedAt: stamp()}, completionReview: {...review, status: adminReason ? "resolved" : "confirmed", confirmedBy: actorUid, confirmedAt: stamp(), ...(adminReason ? {resolutionReason: adminReason} : {})}});
   tx.update(db().collection("users").doc(lesson.studentUid), {lastCompletedLessonId: id, lessonCount: FieldValue.increment(1), reviewScores: [...(student.reviewScores ?? []), review.reviewScore], ...(lesson.isInstructorInitiated ? {teacherMatchCount: FieldValue.increment(1)} : {})});
+  if(payment){
+    const p=payment.data;
+    tx.update(payment.ref,{payoutStatus:'ready',completionConfirmedAt:stamp(),updatedAt:stamp()});
+    tx.set(db().doc('payment_stats/summary'),{completedLessonCount:FieldValue.increment(1),completedAmount:FieldValue.increment(p.amount-p.refundedAmount),platformFeeTotal:FieldValue.increment(p.netPlatformFee??p.platformFee),coachReadyTotal:FieldValue.increment(p.netCoachAmount??p.coachAmount),updatedAt:stamp()},{merge:true});
+  }
   audit(tx, id, "completion_confirmed", actorUid, {reason: adminReason ?? "수강생 참여 확인"});
 }
 export const respondLessonCompletion = onCall(options, async r => {
@@ -314,17 +334,18 @@ export const respondLessonCompletion = onCall(options, async r => {
     if (!lesson || lesson.studentUid !== uid) throw new HttpsError("permission-denied", "담당 수강생만 참여를 확인할 수 있습니다.");
     await member(tx, uid);
     if (lesson.status === "completed" && data.decision === "confirm") return {lessonId: id, status: "completed"};
-    await completionMode(tx,id,lesson);
-    if (lesson.status !== "accepted") throw new HttpsError("failed-precondition", "현재 참여 확인을 처리할 수 없습니다.");
+    const {payment}=await completionMode(tx,id,lesson);
+    if (lesson.status !== (payment?'confirmed':'accepted')) throw new HttpsError("failed-precondition", "현재 참여 확인을 처리할 수 없습니다.");
     ended(lesson);
     sameRevision(data.revision, lesson.completionReview?.revision);
     if (data.decision === "confirm") {
       if (lesson.completionReview?.status !== "pending") throw new HttpsError("failed-precondition", "대기 중인 완료 확인 요청이 없습니다.");
-      await finalize(tx, id, lesson, uid);
+      await finalize(tx, id, lesson, uid,payment);
     } else {
       const note = reason(data.reason);
       if (lesson.completionReview?.status === "disputed") return {lessonId: id, status: "disputed"};
       const revision = Number(lesson.completionRevision ?? lesson.completionReview?.revision ?? 0) + 1;
+      if(payment)tx.update(payment.ref,{payoutStatus:'held',updatedAt:stamp()});
       tx.update(ref, {completionRevision: revision, completionReview: {...(lesson.completionReview ?? {}), status: "disputed", revision, disputedBy: uid, disputedAt: stamp(), disputeReason: note}, updatedAt: stamp()});
       audit(tx, id, "completion_disputed", uid, {reason: note});
     }
@@ -337,15 +358,17 @@ export const resolveLessonDispute = onCall(options, async r => {
   return db().runTransaction(async tx => {
     if ((await member(tx, uid)).role !== "admin") throw new HttpsError("permission-denied", "관리자만 이의 제기를 처리할 수 있습니다.");
     const ref = db().collection("lesson_requests").doc(id), lesson = (await tx.get(ref)).data();
-    if (!lesson || lesson.status !== "accepted" || lesson.completionReview?.status !== "disputed") throw new HttpsError("failed-precondition", "검토 중인 이의 제기가 없습니다.");
-    await completionMode(tx,id,lesson); ended(lesson);
+    if (!lesson || !['accepted','confirmed'].includes(lesson.status) || lesson.completionReview?.status !== "disputed") throw new HttpsError("failed-precondition", "검토 중인 이의 제기가 없습니다.");
+    const {payment}=await completionMode(tx,id,lesson); ended(lesson);
     sameRevision(data.revision, lesson.completionReview.revision);
-    if (data.decision === "confirm") await finalize(tx, id, lesson, uid, note);
+    if (data.decision === "confirm") await finalize(tx, id, lesson, uid,payment,note);
     else {
+      if(payment&&data.decision==='cancel')throw new HttpsError('failed-precondition','결제된 레슨은 결제 내역에서 환불을 처리해 주세요.');
       const calendar = await calendars(tx, [lesson.studentUid, lesson.instructorUid]), held = await resources(tx, id, lesson);
       if (data.decision === "cancel") held.release();
       calendar.write();
-      tx.update(ref, {status: data.decision === "cancel" ? "cancelled" : "accepted", completionReview: {...lesson.completionReview, status: data.decision === "cancel" ? "cancelled" : "reopened", resolvedBy: uid, resolvedAt: stamp(), resolutionReason: note}, updatedAt: stamp(), ...(data.decision === "cancel" ? {cancelledBy: uid, cancellationReason: note, cancelledAt: stamp()} : {})});
+      if(payment)tx.update(payment.ref,{payoutStatus:'pending',updatedAt:stamp()});
+      tx.update(ref, {status: data.decision === "cancel" ? "cancelled" : lesson.status, completionReview: {...lesson.completionReview, status: data.decision === "cancel" ? "cancelled" : "reopened", resolvedBy: uid, resolvedAt: stamp(), resolutionReason: note}, updatedAt: stamp(), ...(data.decision === "cancel" ? {cancelledBy: uid, cancellationReason: note, cancelledAt: stamp()} : {})});
       audit(tx, id, `dispute_${data.decision}`, uid, {reason: note});
     }
     return {lessonId: id, status: data.decision};

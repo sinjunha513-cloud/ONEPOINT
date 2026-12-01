@@ -358,6 +358,10 @@ void main() {
       final chip = tester.widget<ChoiceChip>(finder);
       expect(chip.backgroundColor, OnepointDesign.surface);
       expect(chip.labelStyle?.color, Colors.white);
+      // The whole month is already built; scrollUntilVisible may return before
+      // the chip is inside the viewport when the calendar has fewer rows.
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
       await tester.tap(finder);
       await tester.pump();
     }
