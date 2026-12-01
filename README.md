@@ -11,6 +11,8 @@
 >
 > [검증 결과](./docs/deployment/2026-12-01-release-fixes.json) · [출시 준비 항목](./docs/launch-readiness.json)
 >
+> 원격 Mac의 [iOS 서명 없는 컴파일 검사](https://github.com/sinjunha513-cloud/ONEPOINT/actions/runs/46576746145)도 성공했습니다. 추가 iOS 빌드·서명·출시 작업은 사용자 요청에 따라 중단했으며, 실기기 검증과 스토어 등록은 아직 진행하지 않았습니다.
+>
 > [모바일·PC 웹에서 최신 버전 확인하기](https://onlyonepoint-lesson.web.app)
 
 > **Project status:** Active development. This repository is a development snapshot, not a production-ready release. Payment integration code exists, but live payment configuration and end-to-end production readiness have not been verified.

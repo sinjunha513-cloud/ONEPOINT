@@ -15,7 +15,9 @@
   "privateAndroidSigningFiles": ["android/key.properties", "android/keystores/onepoint-upload.p12"],
   "signingNote": "두 서명 파일을 함께 안전한 장소에 백업해야 합니다. Git에는 포함하지 않습니다. Google Play 앱 서명을 설정한 후 Play 서명 인증서도 Firebase에 등록해야 합니다.",
   "iosCompileWorkflow": ".github/workflows/ios-build.yml",
-  "iosCompileNote": "수동 실행하는 macOS 서명 없는 빌드 검사입니다. 성공하더라도 App Store 배포 서명이나 실기기 검증을 의미하지 않습니다.",
+  "iosCompileNote": "원격 macOS에서 서명 없는 iOS 컴파일과 결과물 업로드가 성공했습니다. 추가 iOS 빌드·서명·출시 작업은 사용자 요청으로 중단했습니다. App Store 배포 서명과 실기기 검증은 수행하지 않았습니다.",
+  "iosVerificationRun": "https://github.com/sinjunha513-cloud/ONEPOINT/actions/runs/46576746145",
+  "iosFurtherWork": "stopped-at-user-request",
   "publicPages": ["/support.html", "/terms.html", "/privacy.html", "/refund.html", "/account-deletion.html"],
   "requiredBeforeLiveCharging": [
     "토스페이먼츠 상점 신청·계약 및 테스트/운영 키 발급",

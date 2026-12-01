@@ -167,5 +167,9 @@
       "pageErrors": []
     }
   ],
-  "supportPageMobileVerified": true
+  "supportPageMobileVerified": true,
+  "finalContentRecheck": {
+    "verifiedAt": "2026-12-01T13:16:48.368Z",
+    "allPreviouslyVerifiedFilesStillMatch": true
+  }
 }
