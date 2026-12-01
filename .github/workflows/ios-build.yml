@@ -6,9 +6,24 @@ permissions:
 jobs:
   unsigned-ios:
     runs-on: macos-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Restore native build cache
+        id: native-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            ~/.pub-cache
+            ~/Library/Caches/CocoaPods
+            ~/Library/Developer/Xcode/DerivedData
+            ios/Pods
+            ios/.symlinks
+            ios/Flutter/ephemeral
+            build/ios
+          key: ios-native-v1-${{ runner.os }}-${{ runner.arch }}-6a19cca-${{ hashFiles('pubspec.lock') }}-${{ hashFiles('ios/Podfile') }}
+          restore-keys: |
+            ios-native-v1-${{ runner.os }}-${{ runner.arch }}-6a19cca-${{ hashFiles('pubspec.lock') }}-
       - name: Install the verified Flutter revision
         shell: bash
         run: |
@@ -18,13 +33,20 @@ jobs:
       - run: flutter precache --ios
       - run: flutter pub get
       - name: Compile iOS
+        timeout-minutes: 45
         shell: bash
         run: |
-          flutter build ios --release --no-codesign --verbose > ios-build.log 2>&1 || {
-            tail -n 160 ios-build.log
-            exit 1
-          }
-          tail -n 20 ios-build.log
+          set +e
+          flutter build ios --release --no-codesign --verbose > ios-build.log 2>&1 &
+          build_pid=$!
+          while kill -0 "$build_pid" 2>/dev/null; do
+            tail -n 1 ios-build.log | cut -c 1-250
+            sleep 30
+          done
+          wait "$build_pid"
+          build_result=$?
+          if [ "$build_result" -ne 0 ]; then tail -n 160 ios-build.log; else tail -n 20 ios-build.log; fi
+          exit "$build_result"
       - name: Upload build diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -41,3 +63,17 @@ jobs:
           path: build/ios/iphoneos/Runner.app
           retention-days: 7
           if-no-files-found: error
+      - name: Preserve native build cache
+        if: always() && steps.native-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            ~/.pub-cache
+            ~/Library/Caches/CocoaPods
+            ~/Library/Developer/Xcode/DerivedData
+            ios/Pods
+            ios/.symlinks
+            ios/Flutter/ephemeral
+            build/ios
+          key: ${{ steps.native-cache.outputs.cache-primary-key }}
