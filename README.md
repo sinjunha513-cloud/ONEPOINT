@@ -158,6 +158,21 @@ npm ci
 
 Configure Firebase project settings and local environment values separately. The repository does not provide credentials or a turnkey production environment. Inter and Pretendard font files are bundled with their OFL license notices under `assets/fonts/`.
 
+### 그램에서 Mac으로 작업 옮기기
+
+Windows 그램에서 작성한 프로젝트는 GitHub를 통해 Mac으로 그대로 가져올 수 있습니다. Firebase의 기존 회원·레슨·영상 데이터는 같은 클라우드 프로젝트를 계속 사용하므로 PC 사이에 복사할 필요가 없습니다. Mac에는 Mac용 Flutter, Xcode와 CocoaPods를 설치해야 하며 Windows용 SDK, `build`, `.dart_tool`, `node_modules`, `android/local.properties`는 옮기지 않습니다.
+
+현재 검증에 사용하는 Flutter는 3.47.5, revision `6a19cca56475dbfba1478ee68d7bd0c2ef891da1`입니다. [공식 iOS 도구 설치 안내](https://docs.flutter.dev/platform-integration/ios/setup)에 따라 Mac의 도구를 준비한 뒤 실행합니다.
+
+```bash
+git clone https://github.com/sinjunha513-cloud/ONEPOINT.git
+cd ONEPOINT
+flutter pub get
+flutter build ios --release --no-codesign
+```
+
+그램을 계속 사용하면서 [GitHub의 원격 Mac 빌드 검사](https://github.com/sinjunha513-cloud/ONEPOINT/actions/workflows/ios-build.yml)를 실행하는 방식도 가능합니다. 서명 없는 컴파일과 App Store 배포는 별도 단계이며, 배포에는 Apple 개발자 계정·팀·서명·프로비저닝 설정이 필요합니다. Android 업로드 키와 결제 비밀키는 Git에 올리지 않고 별도로 보관합니다.
+
 ## Architecture at a glance
 
 ```text
