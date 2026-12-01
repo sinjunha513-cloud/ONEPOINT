@@ -40,4 +40,15 @@ post_install do |installer|
       file.settings['COMPILER_FLAGS'] = flags.reject { |flag| flag == '-GCC_WARN_INHIBIT_ALL_WARNINGS' }.join(' ')
     end
   end
+  # Backport grpc/grpc#36805 for the version pinned by these FlutterFire plugins.
+  # This removes only the obsolete dependent-call keyword rejected by new Clang.
+  grpc_header = File.join(installer.sandbox.root.to_s, 'gRPC-Core/src/core/lib/promise/detail/basic_seq.h')
+  if File.file?(grpc_header)
+    original = File.read(grpc_header)
+    patched = original.gsub('Traits::template CallSeqFactory(', 'Traits::CallSeqFactory(')
+    if original != patched
+      File.chmod(File.stat(grpc_header).mode | 0200, grpc_header)
+      File.write(grpc_header, patched)
+    end
+  end
 end
